@@ -1144,3 +1144,28 @@ sources:
       - name: GPTW_Trust_Index_
         identifier: GPTW_Trust_Index_
         description: HR Great Place to Work (GPTW) Trust Index G-Sheet with survey month, FY and trust index score
+
+  - name: mis_raw_data
+    schema: MIS_Raw_Data
+    tables:
+      - name: Projects
+        identifier: Projects
+        description: MIS projects (e.g. STEM, Life Skills, Career Guidance) with status and tenant ID
+      - name: Attendance
+        identifier: Attendance
+        description: MIS student attendance records, one row per student per session, with grade, section and status
+      - name: Schools
+        identifier: Schools
+        description: MIS schools with location (city, district, state), grades covered, divisions per grade, donor and tenant ID
+      - name: Sessions
+        identifier: Sessions
+        description: MIS sessions held at schools, with project, topic, trainer, planned grades and divisions, and scheduled date and times
+      - name: Students
+        identifier: Students
+        description: MIS students with name, gender band, and current school, grade, section and academic record
+      - name: Topics
+        identifier: Topics
+        description: MIS topics taught in sessions, each belonging to a project
+      - name: Trainers
+        identifier: Trainers
+        description: MIS trainers with name, status, location (district, state), current PM, TCM level at onboarding, and hashed email and phone
