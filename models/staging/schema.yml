@@ -2065,3 +2065,199 @@ models:
         description: Month the survey was run in, formatted Mon-YYYY (e.g. Jan-2026)
       - name: trust_index
         description: GPTW Trust Index score for the survey
+  - name: mis_project_stg
+    description: Staging model for MIS projects with trimmed text, typed UUIDs and one row per project
+    columns:
+      - name: id
+        description: Unique project ID (UUID)
+        data_tests:
+          - unique
+          - not_null
+      - name: name
+        description: Project name as entered (e.g. STEM, Life Skills, Career Guidance)
+      - name: status
+        description: Project status, lowercased (active / inactive)
+      - name: tenant_id
+        description: ID of the tenant (organisation) the project belongs to (UUID)
+  - name: mis_attendance_stg
+    description: Staging model for MIS student attendance with trimmed text, lowercased UUIDs and typed timestamps; one row per attendance record
+    columns:
+      - name: id
+        description: Unique attendance record ID (UUID)
+        data_tests:
+          - unique
+          - not_null
+      - name: student_id
+        description: ID of the student the attendance is for (UUID)
+        data_tests:
+          - not_null
+      - name: session_id
+        description: ID of the session the attendance was taken in (UUID)
+        data_tests:
+          - not_null
+      - name: grade
+        description: Student's grade at the time of the session, as an integer (e.g. 6)
+      - name: section
+        description: Student's class section, uppercased
+      - name: status
+        description: Attendance status, lowercased (present / absent)
+      - name: recorded_at
+        description: When the attendance was marked
+      - name: tenant_id
+        description: ID of the tenant (organisation) the record belongs to (UUID)
+      - name: created_by
+        description: ID of the user who created the record (UUID)
+      - name: created_at
+        description: When the record was created
+      - name: updated_at
+        description: When the record was last updated
+      - name: deleted_at
+        description: When the record was soft-deleted; NULL for live records
+  - name: mis_school_stg
+    description: Staging model for MIS schools with trimmed text, lowercased UUIDs and typed timestamps; one row per school
+    columns:
+      - name: id
+        description: Unique school ID (UUID)
+        data_tests:
+          - unique
+          - not_null
+      - name: name
+        description: School name as entered, with comma spacing fixed
+      - name: status
+        description: School status, lowercased (active / inactive)
+      - name: city
+        description: City the school is in, title-cased
+      - name: district_key
+        description: Lowercase key of the district the school is in (e.g. chennai, chengalpattu)
+      - name: state_key
+        description: Lowercase key of the state the school is in (e.g. tamil_nadu)
+      - name: grades_covered
+        description: 'Grades the programme covers at this school, as an integer array (e.g. {6,7,8})'
+      - name: divisions_per_grade
+        description: 'JSON object mapping each grade to its divisions (e.g. {"6": ["A", "B"]})'
+      - name: donor_id
+        description: ID of the donor funding the school (UUID)
+      - name: tenant_id
+        description: ID of the tenant (organisation) the school belongs to (UUID)
+      - name: created_at
+        description: When the record was created
+      - name: updated_at
+        description: When the record was last updated
+  - name: mis_session_stg
+    description: Staging model for MIS sessions with trimmed text, lowercased UUIDs and typed dates, times and timestamps; one row per session
+    columns:
+      - name: id
+        description: Unique session ID (UUID)
+        data_tests:
+          - unique
+          - not_null
+      - name: status
+        description: Session status, lowercased (scheduled / completed / cancelled)
+      - name: project_id
+        description: ID of the project the session belongs to (UUID); joins to mis_project_stg.id
+      - name: topic_id
+        description: ID of the topic covered in the session (UUID)
+      - name: school_id
+        description: ID of the school the session is held at (UUID); joins to mis_school_stg.id
+      - name: trainer_id
+        description: ID of the trainer running the session (UUID)
+      - name: planned_grades
+        description: 'Grades the session is planned for, as an integer array (e.g. {7})'
+      - name: planned_divisions
+        description: 'JSON object mapping each planned grade to its divisions (e.g. {"8": ["A2"]})'
+      - name: scheduled_date
+        description: Date the session is scheduled for
+      - name: scheduled_start_time
+        description: Scheduled start time of day in IST (e.g. 09:00)
+      - name: scheduled_end_time
+        description: Scheduled end time of day in IST (e.g. 10:00)
+      - name: scheduled_start_at
+        description: Scheduled start as a full timestamp; the source stores it in UTC (09:00 IST arrives as 03:30Z)
+      - name: scheduled_end_at
+        description: Scheduled end as a full timestamp; the source stores it in UTC
+      - name: tenant_id
+        description: ID of the tenant (organisation) the session belongs to (UUID)
+      - name: created_at
+        description: When the record was created
+      - name: updated_at
+        description: When the record was last updated
+  - name: mis_student_stg
+    description: Staging model for MIS students with trimmed text, lowercased UUIDs and typed timestamps; one row per student
+    columns:
+      - name: id
+        description: Unique student ID (UUID); joins to mis_attendance_stg.student_id
+        data_tests:
+          - unique
+          - not_null
+      - name: first_name
+        description: Student's first name as entered
+      - name: last_name
+        description: Student's last name as entered
+      - name: gender_band
+        description: Student's gender band, uppercased (F / M)
+      - name: current_school_id
+        description: ID of the school the student currently attends (UUID); joins to mis_school_stg.id
+      - name: current_grade
+        description: Student's current grade, as an integer (e.g. 6)
+      - name: current_section
+        description: Student's current class section, uppercased
+      - name: current_academic_record
+        description: Student's current academic record as a JSON object (id, grade, status, ...)
+      - name: tenant_id
+        description: ID of the tenant (organisation) the student belongs to (UUID)
+      - name: created_at
+        description: When the record was created
+      - name: updated_at
+        description: When the record was last updated
+  - name: mis_topic_stg
+    description: Staging model for MIS topics with trimmed text, lowercased UUIDs and typed timestamps; one row per topic
+    columns:
+      - name: id
+        description: Unique topic ID (UUID); joins to mis_session_stg.topic_id
+        data_tests:
+          - unique
+          - not_null
+      - name: name
+        description: Topic name as entered
+      - name: project_id
+        description: ID of the project the topic belongs to (UUID); joins to mis_project_stg.id
+      - name: tenant_id
+        description: ID of the tenant (organisation) the topic belongs to (UUID)
+      - name: created_at
+        description: When the record was created
+      - name: updated_at
+        description: When the record was last updated
+      - name: deleted_at
+        description: When the record was soft-deleted; NULL for live records
+  - name: mis_trainer_stg
+    description: Staging model for MIS trainers with trimmed text, lowercased UUIDs and typed timestamps; one row per trainer
+    columns:
+      - name: id
+        description: Unique trainer ID (UUID); joins to mis_session_stg.trainer_id
+        data_tests:
+          - unique
+          - not_null
+      - name: user_id
+        description: ID of the trainer's user account (UUID)
+      - name: full_name
+        description: Trainer's full name as entered
+      - name: status
+        description: Trainer status, lowercased (active / pending / inactive)
+      - name: tcm_level_on_onboarding
+        description: Trainer's TCM level when they were onboarded, as an integer (e.g. 2)
+      - name: current_pm_id
+        description: ID of the trainer's current PM (UUID)
+      - name: district_key
+        description: Lowercase key of the district the trainer works in (e.g. krishnagiri)
+      - name: state_key
+        description: Lowercase key of the state the trainer works in (e.g. tamil_nadu)
+      - name: email_hashed
+        description: Hash of the trainer's email address, as stored in the source
+      - name: phone_hashed
+        description: Hash of the trainer's phone number, as stored in the source
+      - name: tenant_id
+        description: ID of the tenant (organisation) the trainer belongs to (UUID)
+      - name: created_at
+        description: When the record was created
+      - name: updated_at
+        description: When the record was last updated
