@@ -10,3 +10,4 @@ profiles.yaml
 package-lock.yml
 claude.md
 .DS_Store
+.venv_old_py310

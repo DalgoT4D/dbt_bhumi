@@ -7,6 +7,8 @@ with profiles as (
     select
         NULLIF(BTRIM(id::TEXT),'') as user_id,
         NULLIF(INITCAP(BTRIM(REGEXP_REPLACE(CONCAT_WS(' ', first_name, last_name), '\s+', ' ', 'g'))),'') as full_name,
+        NULLIF(LOWER(BTRIM(email::TEXT)),'') as email,
+        NULLIF(LOWER(BTRIM(role::TEXT)),'') as role,
         is_active
     from {{ source('fellowship_school_app_25_26', 'profiles_25_26') }}
 )
