@@ -22,8 +22,10 @@ select distinct
 
     f.fellow_id,
     p.full_name as fellow_name,
+    p.email as fellow_email,
     f.pm_id,
     p1.full_name as pm_name,
+    p1.email as pm_email,
     f.cohort_year as cohort,
     fs.funding_year,
 
