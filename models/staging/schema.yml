@@ -2261,3 +2261,167 @@ models:
         description: When the record was created
       - name: updated_at
         description: When the record was last updated
+  - name: mis_assess_rounds_stg
+    description: Staging model for MIS assessment rounds with trimmed text, lowercased UUIDs and typed values; one row per round version. Replaced rounds are kept with deleted_at set.
+    columns:
+      - name: id
+        description: Unique round ID (UUID); joins to mis_assess_marks_stg.round_id
+        data_tests:
+          - unique
+          - not_null
+      - name: code
+        description: Round code, uppercased (e.g. STEM-2627-G6-BASELINE); repeats across replaced versions of a round
+      - name: project_id
+        description: ID of the project the round belongs to (UUID); joins to mis_project_stg.id
+      - name: grade
+        description: Grade assessed in the round, as an integer
+      - name: period
+        description: Assessment period, lowercased (baseline / endline)
+      - name: period_label
+        description: Assessment period for display, title-cased (Baseline / Endline)
+      - name: academic_year
+        description: Academic year, written YYYY-YY (e.g. 2026-27)
+      - name: tenant_id
+        description: ID of the tenant (organisation) (UUID)
+      - name: created_at
+        description: When the record was created
+      - name: updated_at
+        description: When the record was last updated
+      - name: deleted_at
+        description: When the round was replaced by a newer version; NULL for the current round
+  - name: mis_assess_subjects_stg
+    description: Staging model for MIS subjects assessed in each round, with trimmed text, lowercased UUIDs and typed values; one row per assessment subject. Replaced rows are kept with deleted_at set.
+    columns:
+      - name: id
+        description: Unique assessment subject ID (UUID); joins to mis_assess_marks_stg.assessment_subject_id
+        data_tests:
+          - unique
+          - not_null
+      - name: round_id
+        description: ID of the round (UUID); joins to mis_assess_rounds_stg.id
+      - name: subject_id
+        description: ID of the subject (UUID); joins to mis_subjects_stg.id
+      - name: project_id
+        description: ID of the project (UUID); joins to mis_project_stg.id
+      - name: grade
+        description: Grade assessed, as an integer
+      - name: period
+        description: Assessment period, lowercased (baseline / endline)
+      - name: period_label
+        description: Assessment period for display, title-cased
+      - name: academic_year
+        description: Academic year, written YYYY-YY
+      - name: assessment_type
+        description: grade_level or non_grade_level
+      - name: scale
+        description: Scoring scale, lowercased (e.g. percentage)
+      - name: max_marks
+        description: Maximum marks for the subject
+      - name: external_code
+        description: External code of the assessment, uppercased (e.g. BATGRD2026)
+      - name: is_active
+        description: Whether the subject is active in the round
+      - name: include_in_overall
+        description: Whether the subject counts towards the overall score
+      - name: tenant_id
+        description: ID of the tenant (organisation) (UUID)
+      - name: created_at
+        description: When the record was created
+      - name: updated_at
+        description: When the record was last updated
+      - name: deleted_at
+        description: When the row was replaced; NULL for current rows
+  - name: mis_assess_marks_stg
+    description: Staging model for MIS student assessment marks with trimmed text, lowercased UUIDs and typed numbers; one row per student per assessment subject
+    columns:
+      - name: id
+        description: Unique mark ID (UUID)
+        data_tests:
+          - unique
+          - not_null
+      - name: student_id
+        description: ID of the student (UUID); joins to mis_student_stg.id
+        data_tests:
+          - not_null
+      - name: round_id
+        description: ID of the round (UUID); joins to mis_assess_rounds_stg.id
+      - name: assessment_subject_id
+        description: ID of the assessment subject (UUID); joins to mis_assess_subjects_stg.id
+      - name: marks_obtained
+        description: Marks the student scored
+      - name: max_marks
+        description: Maximum marks
+      - name: percentage
+        description: Percentage scored
+      - name: scale
+        description: Scoring scale, lowercased (e.g. percentage)
+      - name: level
+        description: Performance level as entered (e.g. Emergent, At Grade Level, Advanced)
+      - name: assessed_grade_level
+        description: Grade level the student was assessed at, as an integer
+      - name: relative_score_key
+        description: Score relative to grade, lowercased key (emergent / below / at)
+      - name: relative_score_label
+        description: Score relative to grade, for display
+      - name: tenant_id
+        description: ID of the tenant (organisation) (UUID)
+      - name: created_at
+        description: When the record was created
+      - name: updated_at
+        description: When the record was last updated
+  - name: mis_assess_totals_stg
+    description: Staging model for MIS overall assessment scores with trimmed text, lowercased UUIDs and typed numbers; one row per student per round
+    columns:
+      - name: id
+        description: Unique total ID (UUID)
+        data_tests:
+          - unique
+          - not_null
+      - name: student_id
+        description: ID of the student (UUID); joins to mis_student_stg.id
+        data_tests:
+          - not_null
+      - name: round_id
+        description: ID of the round (UUID); joins to mis_assess_rounds_stg.id
+      - name: method
+        description: How the overall score was worked out, lowercased (e.g. average)
+      - name: percentage
+        description: Overall percentage
+      - name: subjects_marked
+        description: Number of subjects the student was marked in
+      - name: subjects_counted
+        description: Number of subjects counted towards the overall score
+      - name: tenant_id
+        description: ID of the tenant (organisation) (UUID)
+      - name: created_at
+        description: When the record was created
+      - name: updated_at
+        description: When the record was last updated
+  - name: mis_subjects_stg
+    description: Staging model for MIS subjects with trimmed text, lowercased UUIDs and typed values; one row per subject. Subjects nest under a parent via parent_id.
+    columns:
+      - name: id
+        description: Unique subject ID (UUID); joins to mis_assess_subjects_stg.subject_id
+        data_tests:
+          - unique
+          - not_null
+      - name: key
+        description: Subject key, lowercased (e.g. reading_fluency, _holder); not unique on its own
+      - name: name
+        description: Subject name as entered (e.g. Maths, Fellowship FLN); not unique on its own
+      - name: parent_id
+        description: ID of the parent subject (UUID); NULL for top-level subjects
+      - name: project_id
+        description: ID of the project (UUID); joins to mis_project_stg.id
+      - name: display_order
+        description: Display order of the subject within its parent
+      - name: is_active
+        description: Whether the subject is active
+      - name: is_holder
+        description: Whether the row is a placeholder rather than a real subject
+      - name: tenant_id
+        description: ID of the tenant (organisation) (UUID)
+      - name: created_at
+        description: When the record was created
+      - name: updated_at
+        description: When the record was last updated
