@@ -1024,7 +1024,7 @@ models:
         description: Number of volunteers who participated
       - name: total_volunteer_hours
         description: Total volunteer hours contributed at the event
-
+#HR models
   - name: age_of_job_hr_int
     description: HR hiring tracker with hiring SLA by category (manager level 100 days, below manager level 80 days)
     columns:
