@@ -19,7 +19,8 @@ with assessment_rounds as (
         -- academic year as "YYYY-YY"; also accepts "2026-2027", "2026/27" and "2026 - 27", anything else becomes NULL
         case
             when regexp_replace(academic_year::text, '\s+', '', 'g') ~ '^\d{4}[-/](\d{2}|\d{4})$'
-                then left(regexp_replace(academic_year::text, '\s+', '', 'g'), 4)
+                then
+                    left(regexp_replace(academic_year::text, '\s+', '', 'g'), 4)
                     || '-'
                     || right(regexp_replace(academic_year::text, '\s+', '', 'g'), 2)
         end as academic_year,
