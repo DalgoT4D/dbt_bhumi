@@ -1052,3 +1052,423 @@ models:
         description: Hiring SLA in days (100 for manager level, 80 for below manager level, NULL if category is missing)
       - name: sla_status
         description: Achieved when age_of_job is within sla_days, Missed when it is over, NULL if either is missing
+  - name: mis_students_int
+    description: MIS students with the school they currently attend; one row per student
+    columns:
+      - name: student_id
+        description: Unique student ID (UUID)
+        data_tests:
+          - unique
+          - not_null
+      - name: student_name
+        description: First and last name joined with a space
+      - name: first_name
+        description: Student's first name as entered
+      - name: last_name
+        description: Student's last name as entered
+      - name: gender_band
+        description: Student's gender band (F / M)
+      - name: current_grade
+        description: Student's current grade (e.g. 6)
+      - name: current_section
+        description: Student's current class section
+      - name: school_id
+        description: ID of the school the student currently attends (UUID)
+      - name: school_name
+        description: Name of the school the student currently attends
+      - name: school_status
+        description: School status (active / inactive)
+      - name: school_city
+        description: City the school is in
+      - name: school_district_key
+        description: Lowercase key of the school's district (e.g. chengalpattu)
+      - name: school_state_key
+        description: Lowercase key of the school's state (e.g. tamil_nadu)
+      - name: school_donor_id
+        description: ID of the donor funding the school (UUID)
+      - name: tenant_id
+        description: ID of the tenant (organisation) the student belongs to (UUID)
+      - name: created_at
+        description: When the student record was created
+      - name: updated_at
+        description: When the student record was last updated
+  - name: mis_sessions_int
+    description: MIS sessions with their project, topic, school, trainer and attendance counts; one row per session
+    columns:
+      - name: session_id
+        description: Unique session ID (UUID)
+        data_tests:
+          - unique
+          - not_null
+      - name: session_status
+        description: Session status (scheduled / completed / cancelled)
+      - name: scheduled_date
+        description: Date the session is scheduled for
+      - name: scheduled_month
+        description: First day of the month the session is scheduled in, for monthly charts
+      - name: academic_year
+        description: Academic year of the session (April to March), written YYYY-YY (e.g. 2026-27) to match assessment rounds
+      - name: scheduled_start_time
+        description: Scheduled start time of day in IST
+      - name: scheduled_end_time
+        description: Scheduled end time of day in IST
+      - name: planned_grades
+        description: Grades the session is planned for, as an integer array
+      - name: planned_divisions
+        description: JSON object mapping each planned grade to its divisions
+      - name: project_id
+        description: ID of the project (programme) the session belongs to (UUID)
+      - name: project_name
+        description: Name of the project (programme), e.g. STEM or Fellowship
+      - name: topic_id
+        description: ID of the topic covered (UUID)
+      - name: topic_name
+        description: Name of the topic covered, kept even if the topic was later deleted
+      - name: school_id
+        description: ID of the school the session was held at (UUID)
+      - name: school_name
+        description: Name of the school the session was held at
+      - name: school_city
+        description: City the school is in
+      - name: school_district_key
+        description: Lowercase key of the school's district
+      - name: school_state_key
+        description: Lowercase key of the school's state
+      - name: school_donor_id
+        description: ID of the donor funding the school (UUID)
+      - name: trainer_id
+        description: ID of the trainer running the session (UUID)
+      - name: trainer_name
+        description: Full name of the trainer running the session
+      - name: trainer_current_pm_id
+        description: ID of the trainer's current PM (UUID)
+      - name: is_attendance_taken
+        description: TRUE if at least one live attendance record exists for the session
+      - name: students_marked
+        description: Number of students with attendance marked in the session
+      - name: students_present
+        description: Number of students marked present
+      - name: students_absent
+        description: Number of students marked absent
+      - name: attendance_percentage
+        description: students_present / students_marked x 100 for this session; for a group of sessions use sum(students_present) / sum(students_marked) instead of averaging this
+      - name: tenant_id
+        description: ID of the tenant (organisation) the session belongs to (UUID)
+      - name: created_at
+        description: When the session record was created
+      - name: updated_at
+        description: When the session record was last updated
+  - name: mis_attendance_int
+    description: MIS attendance with session, project, topic, school and trainer details; one row per live attendance record (student x session). School is where the session was held.
+    columns:
+      - name: attendance_id
+        description: Unique attendance record ID (UUID)
+        data_tests:
+          - unique
+          - not_null
+      - name: student_id
+        description: ID of the student (UUID)
+      - name: session_id
+        description: ID of the session (UUID)
+      - name: attendance_status
+        description: Attendance status (present / absent)
+      - name: is_present
+        description: 1 if present, 0 if absent, NULL for any other status; avg(is_present) gives the attendance rate
+      - name: grade
+        description: Student's grade at the time of the session
+      - name: section
+        description: Student's class section at the time of the session
+      - name: gender_band
+        description: Student's gender band (F / M)
+      - name: recorded_at
+        description: When the attendance was marked
+      - name: session_status
+        description: Session status (scheduled / completed / cancelled)
+      - name: scheduled_date
+        description: Date of the session
+      - name: scheduled_month
+        description: First day of the month of the session
+      - name: academic_year
+        description: Academic year of the session (April to March), written YYYY-YY
+      - name: project_id
+        description: ID of the project (programme) (UUID)
+      - name: project_name
+        description: Name of the project (programme)
+      - name: topic_id
+        description: ID of the topic covered (UUID)
+      - name: topic_name
+        description: Name of the topic covered
+      - name: school_id
+        description: ID of the school the session was held at (UUID)
+      - name: school_name
+        description: Name of the school the session was held at
+      - name: school_city
+        description: City the school is in
+      - name: school_district_key
+        description: Lowercase key of the school's district
+      - name: school_state_key
+        description: Lowercase key of the school's state
+      - name: school_donor_id
+        description: ID of the donor funding the school (UUID)
+      - name: trainer_id
+        description: ID of the trainer (UUID)
+      - name: trainer_name
+        description: Full name of the trainer
+      - name: tenant_id
+        description: ID of the tenant (organisation) (UUID)
+      - name: created_at
+        description: When the attendance record was created
+      - name: updated_at
+        description: When the attendance record was last updated
+  - name: mis_assess_rounds_int
+    description: Current MIS assessment rounds with their project; one row per round. Rounds replaced by a newer version (deleted_at set) are left out.
+    columns:
+      - name: round_id
+        description: Unique round ID (UUID)
+        data_tests:
+          - unique
+          - not_null
+      - name: round_code
+        description: Round code (e.g. STEM-2627-G6-BASELINE)
+        data_tests:
+          - unique
+      - name: project_id
+        description: ID of the project (programme) the round belongs to (UUID)
+      - name: project_name
+        description: Name of the project (programme)
+      - name: academic_year
+        description: Academic year of the round, written YYYY-YY (e.g. 2026-27)
+      - name: grade
+        description: Grade assessed in the round
+      - name: period
+        description: Assessment period (baseline / midline / endline)
+      - name: period_label
+        description: Assessment period for display (Baseline / Midline / Endline)
+      - name: period_order
+        description: 1 for baseline, 2 for midline, 3 for endline; sorts periods in time order on charts
+      - name: tenant_id
+        description: ID of the tenant (organisation) (UUID)
+      - name: created_at
+        description: When the round was created
+      - name: updated_at
+        description: When the round was last updated
+  - name: mis_assess_subjects_int
+    description: Subjects assessed in each current round, with round, project and subject group details; one row per assessment subject. Rows that were replaced, or that belong to a replaced round, are left out.
+    columns:
+      - name: assessment_subject_id
+        description: Unique assessment subject ID (UUID); joins to mis_assess_marks_stg.assessment_subject_id
+        data_tests:
+          - unique
+          - not_null
+      - name: round_id
+        description: ID of the round (UUID)
+      - name: round_code
+        description: Round code (e.g. FELLOW-2627-G3-BASELINE)
+      - name: project_id
+        description: ID of the project (programme) (UUID)
+      - name: project_name
+        description: Name of the project (programme)
+      - name: academic_year
+        description: Academic year of the round, written YYYY-YY
+      - name: grade
+        description: Grade assessed in the round
+      - name: period
+        description: Assessment period (baseline / midline / endline)
+      - name: period_label
+        description: Assessment period for display
+      - name: period_order
+        description: 1 for baseline, 2 for midline, 3 for endline
+      - name: subject_id
+        description: ID of the subject (UUID); joins to mis_subjects_stg.id
+      - name: subject_key
+        description: Subject key (e.g. reading_fluency, maths)
+      - name: subject_name
+        description: Subject name (e.g. Reading Fluency, Maths)
+      - name: subject_group_id
+        description: ID of the subject's parent group (UUID)
+      - name: subject_group_name
+        description: Name of the subject's parent group (e.g. STEM, Fellowship FLN, Fellowship STEM)
+      - name: subject_full_name
+        description: Group and subject name together (e.g. Fellowship FLN / Maths), to tell apart subjects with the same name
+      - name: subject_display_order
+        description: Display order of the subject within its group
+      - name: assessment_type
+        description: grade_level or non_grade_level
+      - name: scale
+        description: Scoring scale (e.g. percentage)
+      - name: max_marks
+        description: Maximum marks for the subject in this round
+      - name: external_code
+        description: External code of the assessment (e.g. BATGRD2026)
+      - name: is_active
+        description: Whether the subject is active in the round
+      - name: include_in_overall
+        description: Whether the subject counts towards the student's overall score
+      - name: tenant_id
+        description: ID of the tenant (organisation) (UUID)
+      - name: created_at
+        description: When the record was created
+      - name: updated_at
+        description: When the record was last updated
+  - name: mis_assess_marks_int
+    description: Student marks per subject in current rounds, with round, subject, student and current school details; one row per student per subject per round. Marks whose round or assessment subject was replaced are left out.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - student_id
+              - assessment_subject_id
+    columns:
+      - name: mark_id
+        description: Unique mark ID (UUID)
+        data_tests:
+          - unique
+          - not_null
+      - name: student_id
+        description: ID of the student (UUID)
+        data_tests:
+          - not_null
+      - name: round_id
+        description: ID of the round (UUID)
+      - name: round_code
+        description: Round code (e.g. STEM-2627-G7-BASELINE)
+      - name: project_id
+        description: ID of the project (programme) (UUID)
+      - name: project_name
+        description: Name of the project (programme)
+      - name: academic_year
+        description: Academic year of the round, written YYYY-YY
+      - name: grade
+        description: Grade assessed in the round
+      - name: period
+        description: Assessment period (baseline / midline / endline)
+      - name: period_label
+        description: Assessment period for display
+      - name: period_order
+        description: 1 for baseline, 2 for midline, 3 for endline
+      - name: assessment_subject_id
+        description: ID of the assessment subject (UUID)
+      - name: subject_id
+        description: ID of the subject (UUID)
+      - name: subject_key
+        description: Subject key (e.g. reading_fluency, maths)
+      - name: subject_name
+        description: Subject name (e.g. Maths)
+      - name: subject_group_name
+        description: Name of the subject's parent group (e.g. STEM, Fellowship FLN)
+      - name: subject_full_name
+        description: Group and subject name together (e.g. Fellowship FLN / Maths)
+      - name: subject_display_order
+        description: Display order of the subject within its group
+      - name: assessment_type
+        description: grade_level or non_grade_level
+      - name: include_in_overall
+        description: Whether the subject counts towards the student's overall score
+      - name: is_subject_active
+        description: Whether the subject is active in the round
+      - name: marks_obtained
+        description: Marks the student scored
+      - name: max_marks
+        description: Maximum marks, from the mark or else from the assessment subject
+      - name: percentage
+        description: Percentage scored; worked out from marks_obtained / max_marks when the source leaves it empty
+      - name: level
+        description: Performance level as entered (e.g. Emergent, Below Grade Level, At Grade Level, Advanced)
+      - name: assessed_grade_level
+        description: Grade level the student was assessed at (grade_level subjects)
+      - name: relative_score_key
+        description: Score relative to grade, as a key (emergent / below / at)
+      - name: relative_score_label
+        description: Score relative to grade, for display (Emergent / Below Grade Level / At Grade Level)
+      - name: gender_band
+        description: Student's gender band (F / M)
+      - name: current_grade
+        description: Student's current grade (may differ from the assessed grade for past rounds)
+      - name: current_section
+        description: Student's current class section
+      - name: school_id
+        description: ID of the student's current school (UUID)
+      - name: school_name
+        description: Name of the student's current school
+      - name: school_city
+        description: City the school is in
+      - name: school_district_key
+        description: Lowercase key of the school's district
+      - name: school_state_key
+        description: Lowercase key of the school's state
+      - name: school_donor_id
+        description: ID of the donor funding the school (UUID)
+      - name: tenant_id
+        description: ID of the tenant (organisation) (UUID)
+      - name: created_at
+        description: When the mark was created
+      - name: updated_at
+        description: When the mark was last updated
+  - name: mis_assess_totals_int
+    description: Each student's overall score per current round, with round, student and current school details; one row per student per round. Totals for replaced rounds are left out.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - student_id
+              - round_id
+    columns:
+      - name: total_id
+        description: Unique total ID (UUID)
+        data_tests:
+          - unique
+          - not_null
+      - name: student_id
+        description: ID of the student (UUID)
+        data_tests:
+          - not_null
+      - name: round_id
+        description: ID of the round (UUID)
+      - name: round_code
+        description: Round code (e.g. STEM-2526-G6-ENDLINE)
+      - name: project_id
+        description: ID of the project (programme) (UUID)
+      - name: project_name
+        description: Name of the project (programme)
+      - name: academic_year
+        description: Academic year of the round, written YYYY-YY
+      - name: grade
+        description: Grade assessed in the round
+      - name: period
+        description: Assessment period (baseline / midline / endline)
+      - name: period_label
+        description: Assessment period for display
+      - name: period_order
+        description: 1 for baseline, 2 for midline, 3 for endline
+      - name: scoring_method
+        description: How the overall score was worked out (e.g. average)
+      - name: overall_percentage
+        description: Student's overall percentage for the round
+      - name: subjects_marked
+        description: Number of subjects the student was marked in
+      - name: subjects_counted
+        description: Number of subjects counted towards the overall score
+      - name: gender_band
+        description: Student's gender band (F / M)
+      - name: current_grade
+        description: Student's current grade (may differ from the assessed grade for past rounds)
+      - name: current_section
+        description: Student's current class section
+      - name: school_id
+        description: ID of the student's current school (UUID)
+      - name: school_name
+        description: Name of the student's current school
+      - name: school_city
+        description: City the school is in
+      - name: school_district_key
+        description: Lowercase key of the school's district
+      - name: school_state_key
+        description: Lowercase key of the school's state
+      - name: school_donor_id
+        description: ID of the donor funding the school (UUID)
+      - name: tenant_id
+        description: ID of the tenant (organisation) (UUID)
+      - name: created_at
+        description: When the total was created
+      - name: updated_at
+        description: When the total was last updated

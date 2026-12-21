@@ -1169,3 +1169,18 @@ sources:
       - name: Trainers
         identifier: Trainers
         description: MIS trainers with name, status, location (district, state), current PM, TCM level at onboarding, and hashed email and phone
+      - name: Assessment_Marks
+        identifier: Assessment_Marks
+        description: MIS student assessment marks, one row per student per assessment subject per round, with marks obtained, max marks, percentage, level and relative score
+      - name: Assessment_Rounds
+        identifier: Assessment_Rounds
+        description: MIS assessment rounds (e.g. STEM-2627-G6-BASELINE), one per project, grade, period (baseline / endline) and academic year; replaced rounds are soft-deleted via deleted_at
+      - name: Assessment_Subjects
+        identifier: Assessment_Subjects
+        description: MIS subjects assessed in each round, with grade, period, max marks, assessment type (grade_level / non_grade_level), external code and active / include-in-overall flags; replaced rows are soft-deleted via deleted_at
+      - name: Assessment_Totals
+        identifier: Assessment_Totals
+        description: MIS overall assessment score per student per round, with the method used (e.g. average), overall percentage, and the number of subjects marked and counted
+      - name: Subjects
+        identifier: Subjects
+        description: MIS subjects (e.g. Maths, Reading Fluency) per project, nested under a parent subject via parent_id, with key, display order and active / holder flags
