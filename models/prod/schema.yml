@@ -2333,3 +2333,529 @@ models:
           and will flag an out-of-order stage 2 on a voucher whose stage 2 measure is NULL.
       - name: data_as_of
         description: Date the model was built. Reflects the dbt run rather than the Zoho extraction time.
+
+  # ---------------------------------------------------------------------------------------------
+  # Marcomms - tables behind the Marcomms KPI dashboard in Dalgo
+  # ---------------------------------------------------------------------------------------------
+  - name: marcomms_kpi_scorecard_prd
+    description: >-
+      Marcomms KPI scorecard - the leadership view. One row per KPI per period, for every Month,
+      FY Quarter and Financial Year from FY 2019-20 that has started. Covers the 8 KPIs in the
+      platform team's KPI sheet (is_core_kpi) and 4 supporting measures; kpi_definition states
+      exactly what each counts. Each row carries the period value, the previous period, the same
+      period last year, the changes, and data_status.
+      IMPORTANT - NULL is not zero: actual_value is NULL when the KPI's source has no data for the
+      period, and data_status says why (Source not connected / Collecting history / No data for
+      period). Show data_status beside every value, and treat 'Partial data' and 'Period in
+      progress' as not comparable with complete periods.
+      IMPORTANT - ratio KPIs (unit 'percent') are computed from period sums, so their changes are
+      in percentage points; do not average them across rows.
+      Status at build (Dec 2026): website KPIs - GA4 data from 29 Jun 2026 only (the connector's
+      start date), partial last days skipped; LinkedIn
+      growth - Collecting history (first snapshot 24 Dec 2026); Instagram growth - from 23 Nov
+      2026 only; Humans of Bhumi - 0 in FY 2026-27 because the series has moved off @bhumiorg to
+      the unconnected @humans.bhumi account; Impact Stories Submitted - no submissions in the sheet
+      since 9 Jul 2026.
+      NOT YET MODELLED: targets. Achieved / missed reporting needs a target per KPI per period -
+      e.g. a 'KPI targets' tab in the marcomms Google Sheet (kpi_id, fy, period, target) - which
+      can then be joined on kpi_id and period.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - kpi_id
+            - period_type
+            - period_start
+    columns:
+      - name: kpi_id
+        description: Stable KPI code (e.g. IG_FOLLOWER_GROWTH) - use for joins and targets
+        data_tests:
+          - not_null
+      - name: kpi_name
+        description: KPI name as in the platform team's KPI sheet
+      - name: kpi_category
+        description: Website, Social growth, Content or Leads
+      - name: kpi_type
+        description: Basic or Derived (from the KPI sheet), or Supporting for measures outside it
+      - name: is_core_kpi
+        description: True for the 8 KPIs in the platform team's KPI sheet
+      - name: display_order
+        description: Order to show KPIs in (1-12)
+      - name: platform
+        description: Website, Instagram, LinkedIn or Story form
+      - name: data_source
+        description: Where the figure comes from
+      - name: unit
+        description: count or percent
+      - name: aggregation
+        description: sum (period total), ratio (sum of numerator / sum of denominator x 100) or last (last snapshot in period)
+      - name: kpi_definition
+        description: Plain-language definition of exactly what is counted
+      - name: period_type
+        description: Month, Quarter or Financial Year
+        data_tests:
+          - accepted_values:
+              values: ['Month', 'Quarter', 'Financial Year']
+      - name: period_type_order
+        description: 1 Month, 2 Quarter, 3 Financial Year
+      - name: period_label
+        description: e.g. 'Dec 2026', 'FY 2026-27 Q3', 'FY 2026-27'
+      - name: period_start
+        description: First day of the period - sort by this
+      - name: period_end
+        description: Last day of the period
+      - name: fy_label
+        description: FY the period belongs to, e.g. 'FY 2026-27'
+      - name: fy_start_year
+        description: Calendar year the FY starts in
+      - name: fy_quarter
+        description: Q1-Q4 for months and quarters; NULL for financial years
+      - name: actual_value
+        description: The KPI value for the period; NULL when the source has no data for it
+      - name: numerator
+        description: Sum of the daily numerator (sessions, followers or event count)
+      - name: denominator
+        description: Sum of total sessions, for ratio KPIs
+      - name: snapshot_date
+        description: For 'last' KPIs, the date of the snapshot used
+      - name: previous_period_value
+        description: actual_value of the previous period of the same type
+      - name: previous_period_status
+        description: data_status of the previous period - when it is not 'Complete' (e.g. 'Partial data'), the change vs previous compares unlike periods and should be shown greyed out or hidden
+      - name: change_vs_previous
+        description: actual_value minus previous_period_value (percentage points for percent KPIs)
+      - name: change_pct_vs_previous
+        description: Change vs previous period as a % of the previous value
+      - name: same_period_last_year_value
+        description: actual_value of the same period one year earlier
+      - name: same_period_last_year_status
+        description: data_status of the same period one year earlier - treat the year-on-year change with care unless it is 'Complete'
+      - name: change_vs_last_year
+        description: actual_value minus same_period_last_year_value
+      - name: change_pct_vs_last_year
+        description: Change vs the same period last year as a % of last year's value
+      - name: trend_vs_previous
+        description: Up, Down or Flat versus the previous period
+      - name: data_status
+        description: >-
+          How far actual_value can be trusted. Source not connected - the KPI has never had data.
+          Collecting history - the source is connected but has too few days for a first value
+          (LinkedIn growth until its second snapshot). No data for period - the source has data,
+          but not for this period. Period in progress - the period includes today; the value is to
+          date. Complete - the source covers every day of the period. Partial data - the source
+          covers only part of the period; compare with care.
+        data_tests:
+          - accepted_values:
+              values: ['Complete', 'Period in progress', 'Partial data', 'No data for period', 'Collecting history', 'Source not connected']
+      - name: days_in_period
+        description: Calendar days in the period
+      - name: days_covered
+        description: Days of the period inside the KPI's coverage range
+      - name: coverage_pct
+        description: days_covered as a % of days_in_period
+      - name: days_with_data
+        description: Days in the period with at least one contributing record (for counts, days with an event)
+      - name: coverage_start
+        description: First day the KPI's source covers
+      - name: coverage_end
+        description: Last day the KPI's source covers (latest sync for counts)
+      - name: is_current_period
+        description: The period includes today (IST)
+      - name: is_last_completed_period
+        description: The most recent period of this type that has ended - use for "last quarter" tiles
+      - name: as_of_date
+        description: IST date the table was built
+  - name: marcomms_website_daily_prd
+    description: >-
+      Website traffic for the dashboard, one row per GA4 property per day, with FY / quarter /
+      month columns, from 2026-06-29. The *_pct columns are one-day rates: for a period, divide
+      sums (sum(volunteer_page_sessions) / sum(total_sessions)), never average the daily rates.
+      The newest day is usually partial (is_partial_day) - filter it out of trend charts.
+      Definitions are in marcomms_website_daily_int.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - property_id
+            - report_date
+    columns:
+      - name: report_date
+        description: Day the figures cover
+        data_tests:
+          - not_null
+      - name: fy_label
+        description: FY label, e.g. 'FY 2026-27'
+      - name: fy_start_year
+        description: Calendar year the FY starts in
+      - name: fy_quarter
+        description: Q1-Q4
+      - name: fy_quarter_label
+        description: e.g. 'FY 2026-27 Q3'
+      - name: month_start_date
+        description: First day of the month
+      - name: month_label
+        description: e.g. 'Dec 2026'
+      - name: fy_month_no
+        description: Month within the FY (April = 1)
+      - name: week_start_date
+        description: Monday of the week
+      - name: property_id
+        description: GA4 property ID
+      - name: total_sessions
+        description: All sessions - Website Total Visits
+      - name: organic_search_sessions
+        description: Organic Search sessions - Website Organic Visits
+      - name: organic_all_sessions
+        description: Organic Search + Social + Video + Shopping sessions
+      - name: organic_social_sessions
+        description: Organic Social sessions
+      - name: direct_sessions
+        description: Direct sessions
+      - name: referral_sessions
+        description: Referral sessions
+      - name: email_sessions
+        description: Email sessions
+      - name: ai_assistant_sessions
+        description: AI Assistant sessions (referrals from ChatGPT, Gemini, Perplexity and similar)
+      - name: paid_and_other_sessions
+        description: Sessions from every remaining channel (paid, display, affiliates ...)
+      - name: unassigned_sessions
+        description: Unassigned sessions
+      - name: volunteer_page_sessions
+        description: Sessions that viewed the volunteer page (/join/volunteer; /volunteer before the 2026-11-17 relaunch)
+      - name: donate_page_sessions
+        description: Sessions that viewed the donation page (/donate; /donation before the 2026-11-17 relaunch)
+      - name: engaged_sessions
+        description: Engaged sessions
+      - name: total_users
+        description: Distinct users
+      - name: new_users
+        description: First-time users
+      - name: page_views
+        description: Page views
+      - name: bounce_rate
+        description: Bounce rate, as a fraction
+      - name: avg_session_duration_sec
+        description: Average session duration in seconds
+      - name: organic_search_share_pct
+        description: Organic Search sessions as a % of all sessions that day (NULL on a partial day)
+      - name: volunteer_conversion_pct
+        description: Volunteer page sessions as a % of all sessions that day (NULL on a partial day)
+      - name: donation_conversion_pct
+        description: Donation page sessions as a % of all sessions that day (NULL on a partial day)
+      - name: is_partial_day
+        description: The day was synced before it ended, so its counts are low - filter it out of trend charts
+      - name: has_overview_report
+        description: The overview report has a row for this day
+      - name: has_channel_report
+        description: The channel report has rows for this day
+      - name: has_page_report
+        description: The page report has rows for this day
+  - name: marcomms_website_channels_daily_prd
+    description: >-
+      Website traffic by acquisition channel, one row per GA4 property per day per channel, for
+      channel-mix charts. channel_family groups GA4 channels into Organic Search, Organic Social,
+      Direct, Referral, AI Assistant, Email, Paid & other and Unassigned. Filter is_partial_day =
+      false on trend charts.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - property_id
+            - report_date
+            - channel_group
+    columns:
+      - name: report_date
+        description: Day the figures cover
+        data_tests:
+          - not_null
+      - name: fy_label
+        description: FY label
+      - name: fy_start_year
+        description: Calendar year the FY starts in
+      - name: fy_quarter
+        description: Q1-Q4
+      - name: fy_quarter_label
+        description: e.g. 'FY 2026-27 Q3'
+      - name: month_start_date
+        description: First day of the month
+      - name: month_label
+        description: e.g. 'Dec 2026'
+      - name: fy_month_no
+        description: Month within the FY (April = 1)
+      - name: week_start_date
+        description: Monday of the week
+      - name: property_id
+        description: GA4 property ID
+      - name: channel_group
+        description: GA4 session default channel grouping
+      - name: channel_family
+        description: Leadership channel bucket
+      - name: is_organic_search
+        description: Channel counts toward the Website Organic Visits KPI
+      - name: sessions
+        description: Sessions
+      - name: engaged_sessions
+        description: Engaged sessions
+      - name: total_users
+        description: Users
+      - name: engagement_rate
+        description: Engaged sessions / sessions, as a fraction
+      - name: event_count
+        description: Events
+      - name: user_engagement_duration_sec
+        description: Total engaged time in seconds
+      - name: total_revenue
+        description: GA4 total revenue, if tracked
+      - name: is_partial_day
+        description: The day was synced before it ended, so its counts are low
+  - name: marcomms_social_followers_daily_prd
+    description: >-
+      Instagram and LinkedIn follower series for the dashboard, one row per platform per account
+      per day, with FY / quarter / month columns. Growth in a period = sum(new_followers) for
+      Instagram (gross) or sum(net_follower_change) for LinkedIn (net). Total at period end =
+      total_followers on rows flagged is_month_end_snapshot / is_quarter_end_snapshot /
+      is_fy_end_snapshot. Never sum total_followers.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - platform
+            - account_id
+            - metric_date
+    columns:
+      - name: metric_date
+        description: Day the figures cover
+        data_tests:
+          - not_null
+      - name: fy_label
+        description: FY label
+      - name: fy_start_year
+        description: Calendar year the FY starts in
+      - name: fy_quarter
+        description: Q1-Q4
+      - name: fy_quarter_label
+        description: e.g. 'FY 2026-27 Q3'
+      - name: month_start_date
+        description: First day of the month
+      - name: month_label
+        description: e.g. 'Dec 2026'
+      - name: fy_month_no
+        description: Month within the FY (April = 1)
+      - name: week_start_date
+        description: Monday of the week
+      - name: platform
+        description: Instagram or LinkedIn
+      - name: account_id
+        description: Instagram business account ID or LinkedIn organisation URN
+      - name: account_name
+        description: Instagram handle or LinkedIn organisation name
+      - name: total_followers
+        description: Follower total on snapshot days (running total - do not sum)
+      - name: new_followers
+        description: Gross new followers that day (Instagram only)
+      - name: net_follower_change
+        description: Change in follower total since the previous snapshot
+      - name: days_since_previous_snapshot
+        description: Days since the previous snapshot
+      - name: is_follower_data_pending
+        description: Instagram day not yet finalised by Meta
+      - name: daily_reach
+        description: Instagram accounts reached that day
+      - name: reach_7d
+        description: Instagram accounts reached in the 7 days ending that day
+      - name: reach_28d
+        description: Instagram accounts reached in the 28 days ending that day
+      - name: is_month_end_snapshot
+        description: Last snapshot inside the month (latest so far for the current month)
+      - name: is_quarter_end_snapshot
+        description: Last snapshot inside the FY quarter
+      - name: is_fy_end_snapshot
+        description: Last snapshot inside the FY
+  - name: marcomms_instagram_posts_prd
+    description: >-
+      Instagram posts for the dashboard, one row per post, with FY / quarter / month columns on
+      the IST posting date. Count rows for posts in a period; filter is_humans_of_bhumi or
+      is_impact_story for the series KPIs. Reach and engagement rate are NULL for posts more than
+      ~2 years old (Meta limit) - compare reach only within the last two years and filter
+      is_reach_reliable when averaging. hashtags and caption support keyword filters.
+    columns:
+      - name: media_id
+        description: Instagram media ID
+        data_tests:
+          - unique
+          - not_null
+      - name: posted_date
+        description: Posting date (IST)
+      - name: posted_at
+        description: Posting timestamp (UTC)
+      - name: fy_label
+        description: FY label
+      - name: fy_start_year
+        description: Calendar year the FY starts in
+      - name: fy_quarter
+        description: Q1-Q4
+      - name: fy_quarter_label
+        description: e.g. 'FY 2026-27 Q3'
+      - name: month_start_date
+        description: First day of the month
+      - name: month_label
+        description: e.g. 'Dec 2026'
+      - name: fy_month_no
+        description: Month within the FY (April = 1)
+      - name: week_start_date
+        description: Monday of the week
+      - name: username
+        description: Handle that posted it
+      - name: content_format
+        description: Image, Carousel, Reel, Video or Other
+      - name: content_series
+        description: Humans of Bhumi, Stories of Change or Other
+      - name: is_humans_of_bhumi
+        description: Humans of Bhumi series post
+      - name: is_impact_story
+        description: '#StoriesOfChange post'
+      - name: post_title
+        description: First line of the caption
+      - name: hashtags
+        description: Distinct hashtags, lower case, space-separated
+      - name: caption
+        description: Full caption
+      - name: permalink
+        description: Public link to the post
+      - name: reach
+        description: Lifetime reach when reliable (post up to ~2 years old), else NULL
+      - name: likes
+        description: Likes
+      - name: comments
+        description: Comments
+      - name: saves
+        description: Saves
+      - name: shares
+        description: Shares
+      - name: follows
+        description: Follows attributed to the post
+      - name: profile_visits
+        description: Profile visits attributed to the post
+      - name: total_engagements
+        description: Likes + comments + saves + shares
+      - name: engagement_rate_pct
+        description: total_engagements as a % of reach (when reach is reliable)
+      - name: reels_avg_watch_time_sec
+        description: Average watch time per play, seconds (reels)
+      - name: reels_total_watch_time_sec
+        description: Total watch time, seconds (reels)
+      - name: is_reach_reliable
+        description: Reach is within Meta's ~2-year window
+      - name: reach_as_reported
+        description: Reach exactly as Meta reports it
+      - name: has_insights
+        description: Meta returned insights for the post
+  - name: marcomms_impact_stories_prd
+    description: >-
+      Impact stories for the dashboard, one row per story event with FY / quarter / month columns
+      on event_date. story_stage 'Submitted' = story form submissions; 'Published' = Instagram
+      #StoriesOfChange posts. Count within one stage, and exclude is_duplicate_submission when
+      counting submissions. Programme / donor / location exist on submissions only.
+    columns:
+      - name: story_event_id
+        description: 'form-<submission id> or ig-<media id>'
+        data_tests:
+          - unique
+          - not_null
+      - name: story_stage
+        description: Submitted or Published
+      - name: channel
+        description: Story form or Instagram
+      - name: event_date
+        description: Submission date or posting date
+      - name: fy_label
+        description: FY label
+      - name: fy_start_year
+        description: Calendar year the FY starts in
+      - name: fy_quarter
+        description: Q1-Q4
+      - name: fy_quarter_label
+        description: e.g. 'FY 2026-27 Q3'
+      - name: month_start_date
+        description: First day of the month
+      - name: month_label
+        description: e.g. 'Dec 2026'
+      - name: fy_month_no
+        description: Month within the FY (April = 1)
+      - name: story_date
+        description: Date of the event the story describes (Submitted only)
+      - name: story_code
+        description: Story ID typed by the team (Submitted only)
+      - name: story_title
+        description: Post first line or summary excerpt
+      - name: program
+        description: Programme (Submitted only)
+      - name: donor_name
+        description: Donor (Submitted only)
+      - name: location
+        description: School / place (Submitted only)
+      - name: key_impact_metric
+        description: Key impact metric or theme (Submitted only)
+      - name: has_consent
+        description: Consent recorded (Submitted only)
+      - name: has_photo
+        description: Photo supplied (Submitted only)
+      - name: is_duplicate_submission
+        description: Repeat submission of an earlier story
+      - name: permalink
+        description: Instagram post link (Published only)
+      - name: content_format
+        description: Instagram format (Published only)
+      - name: reach
+        description: Instagram reach (Published only)
+      - name: total_engagements
+        description: Instagram engagements (Published only)
+  - name: marcomms_csr_enquiries_prd
+    description: >-
+      Website partnership / CSR enquiries for the dashboard (supporting lead measure, not in the
+      KPI sheet), one row per enquiry with FY / quarter / month columns. Test entries excluded, no
+      personal data. acquisition_channel = the enquirer's "How did you hear about us" answer, else
+      inferred from UTM tags, else 'Not captured' (most pre-2024 enquiries).
+    columns:
+      - name: submission_id
+        description: Jotform submission ID
+        data_tests:
+          - unique
+          - not_null
+      - name: submitted_at
+        description: Submission timestamp
+      - name: submitted_date
+        description: Submission date
+      - name: fy_label
+        description: FY label
+      - name: fy_start_year
+        description: Calendar year the FY starts in
+      - name: fy_quarter
+        description: Q1-Q4
+      - name: fy_quarter_label
+        description: e.g. 'FY 2026-27 Q3'
+      - name: month_start_date
+        description: First day of the month
+      - name: month_label
+        description: e.g. 'Dec 2026'
+      - name: fy_month_no
+        description: Month within the FY (April = 1)
+      - name: enquirer_type
+        description: Corporate, NGO / Foundation / Trust, Individual, Supplier / Service Provider, Other or Not captured
+      - name: corporate_interest
+        description: Corporate's interest (headline)
+      - name: designation
+        description: Enquirer's designation
+      - name: acquisition_channel
+        description: How the enquirer found Bhumi (stated, else UTM-inferred, else Not captured)
+      - name: heard_about_us
+        description: Stated answer to How did you hear about us
+      - name: utm_source
+        description: UTM source
+      - name: utm_medium
+        description: UTM medium
+      - name: utm_campaign
+        description: UTM campaign
+      - name: organization_name
+        description: Enquiring organisation
+      - name: salesforce_campaign_id
+        description: Salesforce campaign
+      - name: has_question
+        description: Enquirer typed a question
