@@ -2425,3 +2425,440 @@ models:
         description: When the record was created
       - name: updated_at
         description: When the record was last updated
+
+  # ---------------------------------------------------------------------------------------------
+  # Marcomms
+  # ---------------------------------------------------------------------------------------------
+  - name: marcomms_ga4_website_overview_stg
+    description: >-
+      GA4 website overview, one row per GA4 property per day (property 465709354, from
+      2026-06-29): sessions, users, new users, page views, bounce rate, session duration.
+      IMPORTANT - the newest day is usually synced before it ends; is_partial_day flags it. Reads
+      the source through macros/source_if_exists.sql, which builds the model empty (with a
+      warning) if the stream table goes missing; the warn-level row-count test flags that.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - property_id
+            - report_date
+      - dbt_expectations.expect_table_row_count_to_be_between:
+          min_value: 1
+          config:
+            severity: warn
+    columns:
+      - name: property_id
+        description: GA4 property ID
+      - name: report_date
+        description: Day the figures cover (GA4 date dimension, YYYYMMDD or YYYY-MM-DD at source)
+        data_tests:
+          - not_null
+      - name: sessions
+        description: GA4 sessions that day - the "Website Total Visits" KPI
+      - name: total_users
+        description: Distinct users that day
+      - name: new_users
+        description: First-time users that day
+      - name: page_views
+        description: Screen / page views that day
+      - name: bounce_rate
+        description: Share of sessions that were not engaged, as a fraction
+      - name: avg_session_duration_sec
+        description: Average session duration in seconds
+      - name: sessions_per_user
+        description: Sessions per user
+      - name: page_views_per_session
+        description: Page views per session
+      - name: is_partial_day
+        description: The day was synced before it ended (IST), so its figures are incomplete; the next sync replaces it
+      - name: extracted_at
+        description: When Airbyte extracted the row
+  - name: marcomms_ga4_traffic_channels_stg
+    description: >-
+      GA4 traffic by acquisition channel, one row per property per day per session default channel
+      grouping (Organic Search, Direct, Referral, Organic Social, AI Assistant, Email, Paid ...),
+      from the traffic_acquisition_session_default_channel_grouping_report stream. Channel totals
+      match the overview to within a session or two a day (GA4 estimation).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - property_id
+            - report_date
+            - channel_group
+      - dbt_expectations.expect_table_row_count_to_be_between:
+          min_value: 1
+          config:
+            severity: warn
+    columns:
+      - name: property_id
+        description: GA4 property ID
+      - name: report_date
+        description: Day the figures cover
+        data_tests:
+          - not_null
+      - name: channel_group
+        description: GA4 session default channel grouping exactly as emitted; NULL becomes 'Unassigned'
+      - name: sessions
+        description: Sessions from the channel that day
+      - name: engaged_sessions
+        description: Engaged sessions from the channel that day
+      - name: total_users
+        description: Users from the channel that day
+      - name: engagement_rate
+        description: Engaged sessions / sessions, as a fraction
+      - name: event_count
+        description: Events fired in those sessions
+      - name: events_per_session
+        description: Events per session
+      - name: user_engagement_duration_sec
+        description: Total engaged time in seconds
+      - name: total_revenue
+        description: GA4 total revenue attributed to the channel (e-commerce / donation tracking, if configured; 0 so far)
+      - name: is_partial_day
+        description: The day was synced before it ended (IST), so its figures are incomplete; the next sync replaces it
+      - name: extracted_at
+        description: When Airbyte extracted the row
+  - name: marcomms_ga4_page_sessions_stg
+    description: >-
+      GA4 sessions by page, one row per property per day per raw page path. Sessions count
+      sessions that VIEWED the page, so summing across pages double counts multi-page sessions.
+      Holds many junk crawler paths (1 session each); the page rules downstream match exact pages.
+      This stream can be synced at a different time from the other two.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - property_id
+            - report_date
+            - page_path_raw
+      - dbt_expectations.expect_table_row_count_to_be_between:
+          min_value: 1
+          config:
+            severity: warn
+    columns:
+      - name: property_id
+        description: GA4 property ID
+      - name: report_date
+        description: Day the figures cover
+        data_tests:
+          - not_null
+      - name: page_path_raw
+        description: Page path exactly as GA4 reports it, untrimmed (GA4 can report '/x' and '/x ' as separate rows)
+      - name: page_path
+        description: Normalised path - trimmed, lower case, no query string / fragment / trailing slash ('/' for the home page)
+      - name: sessions
+        description: Sessions that viewed the page that day
+      - name: is_partial_day
+        description: The day was synced before it ended (IST), so its figures are incomplete; the next sync replaces it
+      - name: extracted_at
+        description: When Airbyte extracted the row
+  - name: marcomms_ig_account_stg
+    description: >-
+      Instagram account snapshot, one row per business account per IST day the sync ran.
+      INCREMENTAL (delete+insert on business_account_id + snapshot_date) and protected with
+      full_refresh=false - IMPORTANT, this table is the ONLY store of follower-total history,
+      because the source users stream is a single row overwritten each sync. History starts
+      2026-12-23 and cannot be backfilled. Never drop it casually.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - business_account_id
+            - snapshot_date
+    columns:
+      - name: business_account_id
+        description: Instagram business account ID (17841401987615790 = @bhumiorg)
+        data_tests:
+          - not_null
+      - name: snapshot_date
+        description: IST date of the Airbyte extract this snapshot came from
+        data_tests:
+          - not_null
+      - name: ig_user_id
+        description: Legacy Instagram user ID
+      - name: facebook_page_id
+        description: Facebook page the account is linked to
+      - name: username
+        description: Instagram handle (e.g. bhumiorg)
+      - name: account_name
+        description: Display name on the profile
+      - name: followers_count
+        description: Total followers at the time of the snapshot
+      - name: follows_count
+        description: Accounts this account follows
+      - name: media_count
+        description: Total posts on the account (includes posts the media stream may not return)
+      - name: extracted_at
+        description: When Airbyte extracted the row (latest of the day wins)
+  - name: marcomms_ig_daily_insights_stg
+    description: >-
+      Instagram daily account insights, one row per business account per day. INCREMENTAL
+      (delete+insert on business_account_id + insight_date), full_refresh=false. Meta serves these
+      metrics for the last 30 days only and Airbyte overwrites that window each sync, so this table
+      is the only history; each run refreshes the last 30 days and freezes older ones. First run
+      captured 2026-11-23 onward. insight_date is the Pacific-time day Meta reports on (one second
+      before Meta's end_time). The most recent ~2 days arrive as 0 with empty online followers
+      until Meta finalises them - new_followers is NULL and is_follower_data_pending true for those.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - business_account_id
+            - insight_date
+    columns:
+      - name: business_account_id
+        description: Instagram business account ID
+        data_tests:
+          - not_null
+      - name: insight_date
+        description: Day the insights cover (Pacific-time day, Meta's reporting day)
+        data_tests:
+          - not_null
+      - name: end_time
+        description: Meta's end_time for the day, as delivered in the source date column
+      - name: facebook_page_id
+        description: Facebook page the account is linked to
+      - name: reach
+        description: Accounts reached that day
+      - name: reach_7d
+        description: Accounts reached in the 7 days ending that day
+      - name: reach_28d
+        description: Accounts reached in the 28 days ending that day
+      - name: follower_count_raw
+        description: Meta follower_count as delivered (0 on not-yet-final days)
+      - name: new_followers
+        description: New followers gained that day (gross; unfollows not subtracted). NULL while pending - the "Instagram Follower Growth" KPI
+      - name: is_follower_data_pending
+        description: True when Meta has not finalised the day yet (follower_count 0 and online_followers empty)
+      - name: extracted_at
+        description: When Airbyte extracted the row
+  - name: marcomms_ig_media_stg
+    description: >-
+      Instagram feed posts and reels, one row per post, full history (Aug 2015 onward for
+      @bhumiorg). Stories are a separate, 24-hour stream and are not included.
+    columns:
+      - name: media_id
+        description: Instagram media ID
+        data_tests:
+          - unique
+          - not_null
+      - name: business_account_id
+        description: Business account that posted it
+      - name: username
+        description: Handle that posted it
+      - name: posted_at
+        description: Posting timestamp (UTC)
+      - name: posted_date
+        description: Posting date in IST
+      - name: media_type
+        description: IMAGE, VIDEO or CAROUSEL_ALBUM
+      - name: media_product_type
+        description: FEED or REELS
+      - name: content_format
+        description: Team-facing format - Image, Carousel, Reel, Video (feed video), Story or Other
+      - name: caption
+        description: Post caption (public text)
+      - name: permalink
+        description: Public link to the post
+      - name: shortcode
+        description: Instagram shortcode from the permalink
+      - name: like_count
+        description: Likes on the post (populated for every format, including carousels)
+      - name: comments_count
+        description: Comments on the post
+      - name: is_comment_enabled
+        description: Whether comments are open
+      - name: extracted_at
+        description: When Airbyte extracted the row
+  - name: marcomms_ig_media_insights_stg
+    description: >-
+      Instagram post insights, one row per post, LIFETIME totals as of the latest sync. Metrics not
+      offered for a format are NULL, not 0. 238 posts from 2015-16 have no insights row.
+      IMPORTANT - reach collapses for posts older than ~2 years (Meta keeps about two years of
+      impression data); marcomms_ig_posts_int applies that rule.
+    columns:
+      - name: media_id
+        description: Instagram media ID
+        data_tests:
+          - unique
+          - not_null
+      - name: business_account_id
+        description: Business account that posted it
+      - name: reach
+        description: Lifetime accounts reached, as reported by Meta (truncated for posts over ~2 years old)
+      - name: likes
+        description: Likes (NULL for carousels - use marcomms_ig_media_stg.like_count)
+      - name: comments
+        description: Comments (NULL for carousels - use marcomms_ig_media_stg.comments_count)
+      - name: saves
+        description: Times the post was saved
+      - name: shares
+        description: Times the post was shared
+      - name: follows
+        description: Follows attributed to the post (not offered for reels)
+      - name: profile_visits
+        description: Profile visits attributed to the post (not offered for reels)
+      - name: total_interactions
+        description: Meta's total interactions - NULL for almost every post at source, so not used
+      - name: reels_avg_watch_time_sec
+        description: Average watch time per play in seconds (reels only)
+      - name: reels_total_watch_time_sec
+        description: Total watch time in seconds (reels only)
+      - name: extracted_at
+        description: When Airbyte extracted the row
+  - name: marcomms_li_followers_stg
+    description: >-
+      LinkedIn page follower total, one row per IST day the sync ran. INCREMENTAL (delete+insert on
+      snapshot_date) and protected with full_refresh=false - IMPORTANT, the ONLY store of LinkedIn
+      follower history, because the source is one row overwritten each sync; history starts
+      2026-12-24. RECOMMENDED FIX: enable time-bound follower statistics in the Airbyte LinkedIn
+      Pages connection (time granularity DAY with a start date), which returns daily organic and
+      paid follower gains with up to 12 months of backfill. Growth could then be reported for the
+      whole of FY 2026-27 instead of from 24 Dec 2026.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - snapshot_date
+    columns:
+      - name: snapshot_date
+        description: IST date of the Airbyte extract this snapshot came from
+        data_tests:
+          - not_null
+      - name: organization_urn
+        description: LinkedIn organisation URN (urn:li:organization:709648); NULL if organization_lookup ever holds more than one organisation
+      - name: organization_name
+        description: LinkedIn organisation name (Bhumi)
+      - name: total_followers
+        description: Total page followers at the snapshot (LinkedIn firstDegreeSize)
+      - name: extracted_at
+        description: When Airbyte extracted the row (latest of the day wins)
+  - name: marcomms_li_share_stats_stg
+    description: >-
+      LinkedIn page share statistics, one row per organisation per IST day the sync ran.
+      INCREMENTAL, full_refresh=false (history from 2026-12-24). These are the cumulative totals
+      LinkedIn returns without a time window; they are context figures, not a KPI, and are not
+      differenced into period values.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - organization_urn
+            - snapshot_date
+    columns:
+      - name: organization_urn
+        description: LinkedIn organisation URN
+        data_tests:
+          - not_null
+      - name: snapshot_date
+        description: IST date of the Airbyte extract
+        data_tests:
+          - not_null
+      - name: total_impressions
+        description: Impressions on page posts
+      - name: total_unique_impressions
+        description: Unique impressions on page posts
+      - name: total_clicks
+        description: Clicks on page posts
+      - name: total_likes
+        description: Likes on page posts
+      - name: total_comments
+        description: Comments on page posts
+      - name: total_shares
+        description: Shares of page posts
+      - name: total_share_mentions
+        description: Mentions of the page in shares
+      - name: total_comment_mentions
+        description: Mentions of the page in comments
+      - name: engagement_rate
+        description: LinkedIn's engagement rate, as a fraction (0.129 = 12.9%)
+      - name: extracted_at
+        description: When Airbyte extracted the row
+  - name: marcomms_impact_stories_stg
+    description: >-
+      Impact story submissions from the Jotform story form (Google Sheet), one row per submission.
+      The sheet's colour-legend row is dropped. IMPORTANT - the sheet marks stories as posted
+      only by cell colour, which Airbyte cannot sync, so publication status is not available;
+      add a "Posted (Yes/No)", "Posted date" and "Post link" column to the sheet to report it.
+      story_date is parsed month-first, falling back to day-first, and must not be after the
+      submission date. Repeat submissions of the same story are flagged, not dropped. Personal
+      data (submitter e-mail, beneficiary name, testimonial text) is not carried.
+    columns:
+      - name: submission_id
+        description: Jotform submission ID
+        data_tests:
+          - unique
+          - not_null
+      - name: story_code
+        description: Story ID typed by the submitting team (free text, often reused - not a key)
+      - name: submitted_at
+        description: Form submission timestamp
+      - name: submitted_date
+        description: Form submission date - the date the KPI counts on
+      - name: story_date
+        description: Date of the event the story describes, parsed from story_date_raw; NULL if it cannot be read as a date on or before submission
+      - name: story_date_raw
+        description: Date field exactly as typed on the form
+      - name: program
+        description: Programme reported, with spacing around hyphens normalised (e.g. 'WSTP - STEM program')
+      - name: location
+        description: School / place the story comes from (free text)
+      - name: donor_name
+        description: Donor linked to the story; 'Stellanties' folded into 'Stellantis', otherwise as typed
+      - name: donor_name_raw
+        description: Donor name exactly as typed
+      - name: key_impact_metric
+        description: Key impact metric or theme named by the submitter (free text)
+      - name: has_consent
+        description: Whether consent was recorded for sharing the story
+      - name: story_summary
+        description: Story summary as submitted (may name beneficiaries - do not surface on public dashboards)
+      - name: has_testimonial
+        description: Whether a direct quote / testimonial was supplied
+      - name: has_photo
+        description: Whether a photo link (URL) was supplied
+      - name: photo_link
+        description: Google Drive link to the story's photos
+      - name: submitter_name
+        description: Bhumi staff member who submitted the story
+      - name: is_duplicate_submission
+        description: True when an earlier submission has the same summary (ignoring case, spacing and punctuation); the first one counts
+      - name: extracted_at
+        description: When Airbyte extracted the row
+  - name: marcomms_csr_enquiries_stg
+    description: >-
+      Website partnership / CSR contact form enquiries (Jotform -> Google Sheet), one row per
+      submission since Sep 2019. Names, e-mails, phone numbers and the free-text question are
+      deliberately left out. The type / interest / how-heard fields only exist since ~2024.
+    columns:
+      - name: submission_id
+        description: Jotform submission ID
+        data_tests:
+          - unique
+          - not_null
+      - name: submitted_at
+        description: Submission timestamp
+      - name: submitted_date
+        description: Submission date
+      - name: last_updated_at
+        description: When the submission was last edited in Jotform
+      - name: enquirer_type
+        description: I am a - Corporate, NGO / Foundation / Trust, Individual, Supplier / Service Provider, Other
+      - name: corporate_interest
+        description: Corporate's interest, headline only (e.g. 'Employee Volunteering / Events', 'CSR Financial contribution')
+      - name: designation
+        description: Enquirer's designation as typed
+      - name: heard_about_us
+        description: How did you hear about us - Website, Social Media, Referral, Event, Other
+      - name: utm_source
+        description: UTM source on the form link
+      - name: utm_medium
+        description: UTM medium on the form link
+      - name: utm_campaign
+        description: UTM campaign on the form link
+      - name: organization_name
+        description: Enquiring organisation / company
+      - name: corporate_website
+        description: Enquiring organisation's website
+      - name: salesforce_campaign_id
+        description: Salesforce campaign the submission was routed to
+      - name: has_question
+        description: Whether the enquirer typed a question (text itself not carried)
+      - name: is_test
+        description: True for test entries (utm source or medium 'test')
+      - name: extracted_at
+        description: When Airbyte extracted the row

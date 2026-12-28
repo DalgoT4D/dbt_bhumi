@@ -1209,3 +1209,104 @@ sources:
       - name: Subjects
         identifier: Subjects
         description: MIS subjects (e.g. Maths, Reading Fluency) per project, nested under a parent subject via parent_id, with key, display order and active / holder flags
+
+  # ---------------------------------------------------------------------------------------------
+  # Marcomms (marketing & communications) - four Airbyte connections feeding the Marcomms KPI
+  # dashboard. Profiled 2026-12-24; row counts below are as of that date.
+  # ---------------------------------------------------------------------------------------------
+  - name: marcomms_gsheet
+    schema: marcomms_gsheet
+    description: Marcomms Google Sheets synced by Airbyte (full refresh)
+    tables:
+      - name: Form_responses
+        identifier: Form_responses
+        description: >-
+          Impact story submission form (Jotform -> Google Sheet), one row per story submitted by a
+          programme team, with programme, donor, location, key impact metric, consent, summary,
+          testimonial and photo link. 29 stories plus one colour-legend row ("GREEN = Posted / RED =
+          Not Posted") that has no Submission_ID. Whether a story was posted is recorded only as cell
+          colour in the sheet, which Airbyte does not sync.
+      - name: CSR_Contact
+        identifier: CSR_Contact
+        description: >-
+          Website "Partner with us / CSR contact" form (Jotform -> Google Sheet), one row per enquiry
+          since Sep 2019, with enquirer type, corporate interest, how they heard about Bhumi, UTM tags
+          and contact details (names, e-mail and phone - personal data, not carried into dbt models).
+
+  - name: marcomms_ga4
+    schema: marcomms_GA4
+    description: >-
+      Google Analytics 4 for www.bhumi.ngo (property 465709354) via the Airbyte GA4 connector,
+      one row per day per report, from 2026-06-29 (the connector's start date - set it earlier to
+      get FY 2025-26 for year-on-year comparison). First landed 2026-12-25/26. The newest day is
+      usually synced before it ends; the staging models flag it (is_partial_day). The staging
+      models read these tables through macros/source_if_exists.sql, which builds them empty with
+      a warning if a stream table goes missing.
+    tables:
+      - name: website_overview
+        identifier: website_overview
+        description: GA4 daily website overview - sessions, users, new users, page views, bounce rate, session duration
+      - name: traffic_channels
+        identifier: traffic_acquisition_session_default_channel_grouping_report
+        description: GA4 daily traffic by session default channel grouping (Organic Search, Direct, Referral, AI Assistant, ...) - sessions, users, engaged sessions, events
+      - name: page_sessions
+        identifier: page_sessions
+        description: >-
+          GA4 daily sessions by page path - used for volunteer and donation page conversion. The site
+          was relaunched on 2026-11-17 (/volunteer -> /join/volunteer, /donation -> /donate), and
+          the report carries many junk crawler paths with 1 session each.
+
+  - name: marcomms_instagram
+    schema: instagram_data
+    description: >-
+      Instagram Graph API via the Airbyte Instagram connector, business account @bhumiorg only
+      (the @humans.bhumi account is not connected). Every stream is FULL REFRESH OVERWRITE, so any
+      stream that only returns a recent window loses older data on each sync; the staging models
+      for those streams are incremental and keep the history.
+    tables:
+      - name: users
+        identifier: users
+        description: One row per connected business account - current followers_count, follows_count, media_count (overwritten each sync)
+      - name: user_insights
+        identifier: user_insights
+        description: >-
+          Daily account insights for the last 30 days only - reach, 7 / 28 day reach, follower_count
+          (NEW followers that day) and hourly online followers. date is Meta's end_time, i.e. the END
+          of the Pacific-time day being reported. The most recent ~2 days come back as 0 with empty
+          online_followers until Meta finalises them.
+      - name: media
+        identifier: media
+        description: All feed posts and reels since the account began (4,103 posts, Aug 2015 onward) - caption, type, permalink, like and comment counts
+      - name: media_insights
+        identifier: media_insights
+        description: >-
+          Lifetime insights per post - reach, likes, comments, saves, shares, follows, profile visits,
+          reels watch time. 238 posts from 2015-16 have no insights (API limit). likes / comments are
+          NULL for carousels, so media.like_count / comments_count are the reliable counts.
+      - name: stories
+        identifier: stories
+        description: Stories live in the last 24 hours only (2 rows at profiling); not modelled yet
+      - name: story_insights
+        identifier: story_insights
+        description: Insights for the stories in the stories stream; not modelled yet
+
+  - name: marcomms_linkedin
+    schema: LinkedIn_data
+    description: >-
+      LinkedIn company page Bhumi (urn:li:organization:709648) via the Airbyte LinkedIn Pages
+      connector. Every stream is a single-row lifetime SNAPSHOT, overwritten on each sync - there
+      is no time series at source, so follower growth can only be measured from the daily
+      snapshots the staging models accumulate (history starts 2026-12-24).
+    tables:
+      - name: total_follower_count
+        identifier: total_follower_count
+        description: Current total page followers (firstDegreeSize); one row, overwritten each sync
+      - name: share_statistics
+        identifier: share_statistics
+        description: Cumulative page share statistics as returned by LinkedIn when no time window is requested (impressions, clicks, likes, comments, shares, engagement)
+      - name: follower_statistics
+        identifier: follower_statistics
+        description: Current follower breakdown by seniority, function, industry, region, country, staff count and association (JSON arrays of URNs); not modelled yet
+      - name: organization_lookup
+        identifier: organization_lookup
+        description: LinkedIn organisation profile (id 709648, vanity name bhumiorg); one row

@@ -1470,3 +1470,284 @@ models:
         description: When the total was created
       - name: updated_at
         description: When the total was last updated
+
+  # ---------------------------------------------------------------------------------------------
+  # Marcomms
+  # ---------------------------------------------------------------------------------------------
+  - name: marcomms_calendar_int
+    description: >-
+      Marcomms reporting calendar, one row per day from 1 Apr 2015 to 31 Mar of the current FY.
+      Indian FY (April-March); FY quarters Q1 Apr-Jun, Q2 Jul-Sep, Q3 Oct-Dec, Q4 Jan-Mar. Every
+      marcomms prod table joins here so FY / quarter / month labels match across the dashboard.
+      "Today" is the IST date.
+    columns:
+      - name: calendar_date
+        description: The day
+        data_tests:
+          - unique
+          - not_null
+      - name: fy_start_year
+        description: Calendar year the FY starts in (FY 2026-27 -> 2026)
+      - name: fy_label
+        description: FY label, e.g. 'FY 2026-27'
+      - name: fy_start_date
+        description: 1 April of the FY
+      - name: fy_end_date
+        description: 31 March of the FY
+      - name: fy_quarter_no
+        description: FY quarter number 1-4
+      - name: fy_quarter
+        description: FY quarter, 'Q1'-'Q4'
+      - name: fy_quarter_label
+        description: FY quarter with year, e.g. 'FY 2026-27 Q3' - unique per quarter, use for filters
+      - name: quarter_start_date
+        description: First day of the quarter
+      - name: quarter_end_date
+        description: Last day of the quarter
+      - name: month_start_date
+        description: First day of the month - sort months by this
+      - name: month_end_date
+        description: Last day of the month
+      - name: month_label
+        description: Month label, e.g. 'Dec 2026'
+      - name: fy_month_no
+        description: Month number within the FY (April = 1 ... March = 12)
+      - name: week_start_date
+        description: Monday of the week
+      - name: is_future
+        description: Day is after today (IST)
+      - name: is_current_fy
+        description: Day falls in the current FY
+      - name: is_current_quarter
+        description: Day falls in the current quarter
+      - name: is_current_month
+        description: Day falls in the current month
+  - name: marcomms_website_daily_int
+    description: >-
+      Website traffic, one row per GA4 property per day: overview totals, channel sessions pivoted
+      by channel family, and sessions on the volunteer and donation pages. The site was relaunched
+      on 2026-11-17, so the page rules (exact matches, editable in the model) cover both sites:
+      volunteer = /volunteer, /join/volunteer, /join-us/volunteer; donate = /donation,
+      /bhumi-donate, /donate, /bs-donate. Organic visits = 'Organic Search' sessions (GA4's
+      standard meaning); organic_all adds Organic Social / Video / Shopping. The channel columns
+      are disjoint and add up to the channel total. A channel or page column is NULL (not 0) on a
+      day its report is missing.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - property_id
+            - report_date
+    columns:
+      - name: property_id
+        description: GA4 property ID
+      - name: report_date
+        description: Day the figures cover
+        data_tests:
+          - not_null
+      - name: total_sessions
+        description: All sessions (overview report, falling back to the channel report total)
+      - name: total_users
+        description: Distinct users
+      - name: new_users
+        description: First-time users
+      - name: page_views
+        description: Page views
+      - name: bounce_rate
+        description: Bounce rate, as a fraction
+      - name: avg_session_duration_sec
+        description: Average session duration in seconds
+      - name: engaged_sessions
+        description: Engaged sessions (channel report)
+      - name: organic_search_sessions
+        description: Sessions from Organic Search - the "Website Organic Visits" KPI
+      - name: organic_all_sessions
+        description: Sessions from Organic Search, Social, Video and Shopping combined
+      - name: organic_social_sessions
+        description: Sessions from Organic Social
+      - name: direct_sessions
+        description: Sessions from Direct
+      - name: referral_sessions
+        description: Sessions from Referral
+      - name: email_sessions
+        description: Sessions from Email
+      - name: ai_assistant_sessions
+        description: Sessions from GA4's AI Assistant channel (referrals from ChatGPT, Gemini, Perplexity and similar)
+      - name: paid_and_other_sessions
+        description: Sessions from every remaining channel (Paid Search / Social, Display, Cross-network, Affiliates ...)
+      - name: unassigned_sessions
+        description: Sessions GA4 could not assign to a channel
+      - name: volunteer_page_sessions
+        description: Sessions that viewed the volunteer page (/join/volunteer or /join-us/volunteer; /volunteer before the relaunch)
+      - name: donate_page_sessions
+        description: Sessions that viewed the donation page (/donate or /bs-donate; /donation or /bhumi-donate before the relaunch)
+      - name: has_overview_report
+        description: The overview report has a row for this day
+      - name: has_channel_report
+        description: The channel report has rows for this day
+      - name: has_page_report
+        description: The page report has rows for this day
+      - name: is_partial_day
+        description: At least one report for the day was synced before the day ended, so the figures are incomplete; the scorecard skips such days
+  - name: marcomms_social_followers_daily_int
+    description: >-
+      Instagram and LinkedIn follower series, one row per platform per account per day with any
+      follower figure. new_followers = gross new follows reported by Meta (Instagram only);
+      net_follower_change = change in the follower total since the previous snapshot (both
+      platforms, from the second snapshot). History is short (Instagram new followers from
+      2026-11-23, totals from 2026-12-23/24) and grows one day per pipeline run.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - platform
+            - account_id
+            - metric_date
+    columns:
+      - name: platform
+        description: Instagram or LinkedIn
+        data_tests:
+          - accepted_values:
+              values: ['Instagram', 'LinkedIn']
+      - name: account_id
+        description: Instagram business account ID or LinkedIn organisation URN
+      - name: account_name
+        description: Instagram handle or LinkedIn organisation name
+      - name: metric_date
+        description: Day the figures cover
+        data_tests:
+          - not_null
+      - name: total_followers
+        description: Follower total on a snapshot day; NULL on days without a snapshot
+      - name: new_followers
+        description: Gross new followers that day (Instagram only; NULL while Meta has not finalised the day)
+      - name: is_follower_data_pending
+        description: Instagram day not yet finalised by Meta
+      - name: net_follower_change
+        description: Follower total minus the previous snapshot's total (new follows minus unfollows)
+      - name: days_since_previous_snapshot
+        description: Days since the previous snapshot; above 1 means the change spans skipped days
+      - name: daily_reach
+        description: Instagram accounts reached that day
+      - name: reach_7d
+        description: Instagram accounts reached in the 7 days ending that day
+      - name: reach_28d
+        description: Instagram accounts reached in the 28 days ending that day
+  - name: marcomms_ig_posts_int
+    description: >-
+      Instagram posts with lifetime insights and content-series flags, one row per post. Series
+      rules are Jinja variables at the top of the model: Humans of Bhumi = #HumansOfBhumi or
+      "Humans of Bhumi" in the caption, or any post from @humans.bhumi once connected; Stories of
+      Change (impact stories) = #StoriesOfChange. IMPORTANT - reach is NULL for posts more than
+      720 days old at sync, because Meta keeps only ~2 years of impression data and older reach
+      collapses towards 0; Meta's figure stays in reach_as_reported.
+    columns:
+      - name: media_id
+        description: Instagram media ID
+        data_tests:
+          - unique
+          - not_null
+      - name: business_account_id
+        description: Business account that posted it
+      - name: username
+        description: Handle that posted it
+      - name: posted_at
+        description: Posting timestamp (UTC)
+      - name: posted_date
+        description: Posting date in IST
+      - name: media_type
+        description: IMAGE, VIDEO or CAROUSEL_ALBUM
+      - name: media_product_type
+        description: FEED or REELS
+      - name: content_format
+        description: Image, Carousel, Reel, Video or Other
+      - name: content_series
+        description: Humans of Bhumi, Stories of Change or Other (Humans of Bhumi wins if both match)
+      - name: is_humans_of_bhumi
+        description: Post belongs to the Humans of Bhumi series
+      - name: is_impact_story
+        description: Post is tagged #StoriesOfChange
+      - name: post_title
+        description: First line of the caption, up to 150 characters
+      - name: hashtags
+        description: Distinct hashtags in the caption, lower case, space-separated
+      - name: caption
+        description: Full caption
+      - name: permalink
+        description: Public link to the post
+      - name: has_insights
+        description: Meta returned insights for the post
+      - name: post_age_days_at_sync
+        description: Days between posting and the insights sync
+      - name: is_reach_reliable
+        description: Reach is within Meta's ~2-year window (post age at sync up to 720 days)
+      - name: reach
+        description: Lifetime reach when reliable, otherwise NULL
+      - name: reach_as_reported
+        description: Lifetime reach exactly as Meta reports it, including truncated values for old posts
+      - name: likes
+        description: Likes (media object count, complete for all formats)
+      - name: comments
+        description: Comments (media object count)
+      - name: saves
+        description: Saves
+      - name: shares
+        description: Shares
+      - name: follows
+        description: Follows attributed to the post
+      - name: profile_visits
+        description: Profile visits attributed to the post
+      - name: reels_avg_watch_time_sec
+        description: Average watch time per play in seconds (reels only)
+      - name: reels_total_watch_time_sec
+        description: Total watch time in seconds (reels only)
+      - name: total_engagements
+        description: Likes + comments + saves + shares
+      - name: engagement_rate_pct
+        description: total_engagements as a % of reach; NULL when reach is not reliable
+  - name: marcomms_impact_stories_int
+    description: >-
+      Impact stories pipeline, one row per story event: 'Submitted' (story form, dated by
+      submission) and 'Published' (Instagram #StoriesOfChange posts, dated by posting). The two
+      stages are not linked - count within one stage only. LinkedIn posts are not synced.
+    columns:
+      - name: story_event_id
+        description: 'form-<submission id> or ig-<media id>'
+        data_tests:
+          - unique
+          - not_null
+      - name: story_stage
+        description: Submitted or Published
+        data_tests:
+          - accepted_values:
+              values: ['Submitted', 'Published']
+      - name: channel
+        description: Story form or Instagram
+      - name: event_date
+        description: Submission date (Submitted) or posting date (Published)
+      - name: story_date
+        description: Date of the event the story describes (Submitted only)
+      - name: story_code
+        description: Story ID typed by the submitting team (Submitted only)
+      - name: program
+        description: Programme reported (Submitted only)
+      - name: donor_name
+        description: Donor linked to the story (Submitted only)
+      - name: location
+        description: School / place (Submitted only)
+      - name: key_impact_metric
+        description: Key impact metric or theme (Submitted only)
+      - name: has_consent
+        description: Consent recorded (Submitted only)
+      - name: has_photo
+        description: Photo link supplied (Submitted only)
+      - name: is_duplicate_submission
+        description: Repeat submission of an earlier story; always false for Published
+      - name: story_title
+        description: Post's first line, or first 150 characters of the submitted summary
+      - name: permalink
+        description: Instagram post link (Published only)
+      - name: content_format
+        description: Instagram format (Published only)
+      - name: reach
+        description: Instagram reach (Published only; NULL beyond Meta's ~2-year window)
+      - name: total_engagements
+        description: Instagram likes + comments + saves + shares (Published only)
