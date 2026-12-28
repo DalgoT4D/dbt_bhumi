@@ -86,6 +86,7 @@ started_periods as (
 kpis as (
     select *
     from (
+        -- noqa: disable=LT02
         values
             (
                 'WEB_ORGANIC_VISITS', 'Website Organic Visits', 'Website', 'Basic', true, 1, 'Website',
@@ -147,6 +148,7 @@ kpis as (
                 'Website', 'Website contact form (Google Sheet)', 'sum', 'count',
                 'Enquiries submitted through the website partnership / CSR contact form in the period (test entries excluded).'
             )
+        -- noqa: enable=LT02 (VALUES indentation: see marcomms_website_daily_int)
     ) as k (
         kpi_id, kpi_name, kpi_category, kpi_type, is_core_kpi, display_order, platform,
         data_source, aggregation, unit, kpi_definition

@@ -75,10 +75,14 @@ page_rules as (
         page_group,
         path_pattern
     from (
+        -- LT02 is off for VALUES lists only: CI's sqlfluff (4.1, the last for Python 3.9) and
+        -- newer releases demand opposite indentation for the tuples, so no layout passes both.
+        -- noqa: disable=LT02
         values
             ('volunteer', '^/(volunteer|join/volunteer|join-us/volunteer)$'),
             ('donate', '^/(donation|bhumi-donate|donate|bs-donate)$')
     ) as rules (page_group, path_pattern)
+    -- noqa: enable=LT02
 ),
 
 pages as (
