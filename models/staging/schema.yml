@@ -2866,7 +2866,8 @@ models:
     description: >-
       Names for the donor and manager IDs in Kindkart, which syncs IDs only. Worked out on
       2027-01-01 by matching schools and trainers to the STEM sheets. Add a row when a new ID
-      appears; two donor IDs (6 schools) could not be identified.
+      appears. Two donor IDs (6 schools) are listed as 'Name missing in Kindkart' until the STEM
+      team gives their names.
     columns:
       - name: entity_type
         description: donor or manager

@@ -72,7 +72,7 @@ select
     period_label,
     period_start,
     fy_label,
-    fy_quarter,
+    period_quarter,
     kpi_id,
     kpi_name,
     unit,

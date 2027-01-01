@@ -373,6 +373,13 @@ with_change as (
 select
     l.kpi_id,
     l.kpi_name,
+    -- numbered, so tables that can only sort by a visible column keep the KPI sheet's order
+    lpad(l.display_order::text, 2, '0') || '. ' || l.kpi_name
+    || case
+        when l.unit = 'percent' and position('%' in l.kpi_name) = 0 then ' (%)'
+        when l.unit = 'rating' then ' (1-5)'
+        else ''
+    end as kpi_label,
     l.kpi_group,
     l.is_core_kpi,
     l.display_order,
@@ -387,7 +394,7 @@ select
     l.period_end,
     l.fy_label,
     l.fy_start_year,
-    l.fy_quarter,
+    l.fy_quarter as period_quarter,
     l.actual_value,
     case when l.aggregation = 'ratio' and l.has_data then l.period_value_sum end as numerator,
     case when l.aggregation = 'ratio' and l.has_data then l.denominator_sum end as denominator,

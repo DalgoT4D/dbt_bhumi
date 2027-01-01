@@ -191,7 +191,7 @@ regexp_replace(
 
 {#
     Trainer name as a comparison key: first person named in the cell, letters only, initials
-    dropped ("Shobanrani A S / Durairaj R" -> 'shobanrani').
+    dropped ("Kavyarani A S / Mohan R" -> 'kavyarani').
 #}
 {% macro stem_kpi_trainer_key(col) %}
 nullif(

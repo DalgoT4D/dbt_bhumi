@@ -4,7 +4,7 @@
 ) }}
 
 -- Links each trainer name typed in a Google Sheet to a Kindkart trainer, one row per name key.
--- the sheets spell names freely (Seetha / Seetha Eswari, Shobanrani / Shobhana Rani), so three
+-- the sheets spell names freely (Meena / Meena Devi, Kavyarani / Kaavya Rani), so three
 -- tests are tried in order, and a match is used only when exactly one trainer passes it:
 --   1 exact      the same letters once initials are dropped
 --   2 sound      the same consonants, ignoring vowels, h and y, double letters and g / k
