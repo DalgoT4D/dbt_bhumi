@@ -28,6 +28,13 @@ flags:
   require_explicit_package_overrides_for_builtin_materializations: false  # Allow packages to override materializations
 
 
+# STEM KPI dashboard (models/*/STEM_KPI)
+vars:
+  # first financial year shown: 2026 = FY 2026-27. Leave as is when a new year starts; years add up.
+  stem_kpi_first_fy: 2026
+  # Kindkart sessions before this date are back-filled and have no attendance, so they are not counted
+  stem_kpi_kindkart_go_live: "2026-10-01"
+
 # Configuring models
 # Full documentation: https://docs.getdbt.com/docs/configuring-models
 

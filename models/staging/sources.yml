@@ -870,6 +870,45 @@ sources:
         identifier: STEM_RAG_Params
         description: STEM RAG params data
 
+  # STEM KPI dashboard, FY 2026-27 sheets. Stem_gsheet_data above is the 2025-26 set that the
+  # original STEM models read. Next year: add a new source for the new schema and register it in
+  # macros/stem_kpi_helpers.sql.
+  - name: stem_gsheet_fy26_27
+    schema: STEM_Gsheet_data
+    description: >-
+      STEM team Google Sheets for FY 2026-27, synced by Airbyte (full refresh). Profiled 2027-01-01:
+      only the club activities tab held 2026-27 rows; the other tabs still held 2025-26 data and
+      the scholarship tab was empty. stem_kpi_source_health_prd tracks this. Sheet1 in the same
+      schema is a leftover test sync and is not declared.
+    tables:
+      - name: Techers
+        identifier: Techers
+        description: Teachers count per school - total including HM, targeted teachers and teachers assessed per quarter (153 rows)
+      - name: Champions
+        identifier: Champions
+        description: Teacher champion rubric scores, one row per teacher (692 rows, identical to the 2025-26 sheet at profiling)
+      - name: TCM
+        identifier: TCM
+        description: Trainer competency ratings - baseline, Q2-Q4 and a consolidated rating whose header names the year (54 trainers)
+      - name: Exposure
+        identifier: Exposure
+        description: Advanced STEM exposure events with children attended (16 events, Sep-Nov 2025 at profiling)
+      - name: Interns_Volunteer_Tracker
+        identifier: Interns_Volunteer_Tracker
+        description: Intern and volunteer engagements with head count and hours (16 rows, Jun 2025 - Mar 2026 at profiling)
+      - name: List_of_Clubs
+        identifier: List_of_Clubs
+        description: STEM clubs set up in schools, with trainer, manager and start date (145 clubs)
+      - name: List_of_Activities_conducted_by_STEM_Clubs
+        identifier: List_of_Activities_conducted_by_STEM_Clubs
+        description: STEM club activities with planned and actual date, status and students engaged (282 rows, Jun-Dec 2026)
+      - name: Session_Details
+        identifier: Session_Details
+        description: Classes taken by school teachers using the STEM lab (959 rows, one manager's 2025-26 tab at profiling)
+      - name: Scholarship_Students_Details
+        identifier: Scholarship_Students_Details
+        description: Students awarded scholarships (empty at profiling; holds children's personal data, not carried into models)
+
   - name: CV_Gsheet_Raw_Data
     schema: CV_Gsheet_Raw_Data
     tables:
