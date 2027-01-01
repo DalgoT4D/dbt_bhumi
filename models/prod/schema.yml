@@ -2885,6 +2885,8 @@ models:
         description: KPI name, close to the KPI sheet's wording
         data_tests:
           - not_null
+      - name: kpi_label
+        description: Numbered KPI name with its unit - use in tables to keep the KPI sheet order
       - name: kpi_group
         description: Reach, Delivery, Teachers, Clubs, Learning, Trainers or Volunteering
       - name: is_core_kpi
@@ -2923,8 +2925,8 @@ models:
         description: Financial year
       - name: fy_start_year
         description: Financial year start - sort key
-      - name: fy_quarter
-        description: Quarter; NULL on Financial Year rows
+      - name: period_quarter
+        description: Quarter; NULL on Financial Year rows. Not named fy_quarter so the dashboard Quarter filter leaves the scorecard alone
       - name: actual_value
         description: The KPI value; NULL when the source has nothing for the period
       - name: numerator
@@ -2999,7 +3001,7 @@ models:
         description: First day of the period
       - name: fy_label
         description: Financial year
-      - name: fy_quarter
+      - name: period_quarter
         description: Quarter
       - name: kpi_id
         description: KPI code
@@ -3042,6 +3044,16 @@ models:
         description: Date the fact counts on
         data_tests:
           - not_null
+      - name: fy_label
+        description: Financial year of the date
+      - name: fy_quarter
+        description: Q1 to Q4
+      - name: fy_quarter_label
+        description: Quarter with its year
+      - name: month_start_date
+        description: First day of the month
+      - name: month_label
+        description: Month name
       - name: entity_key
         description: School, student, trainer, city or club to count once
       - name: fact_value
@@ -3457,8 +3469,8 @@ models:
         description: Financial year of the scores
       - name: fy_label
         description: Financial year of the scores
-      - name: fy_quarter
-        description: Quarter, when the sheet records it
+      - name: scoring_quarter
+        description: Quarter of scoring, when the sheet records it; not named fy_quarter so the dashboard Quarter filter leaves this yearly list alone
       - name: is_latest_scores
         description: True for the newest year of scores
       - name: teacher_count

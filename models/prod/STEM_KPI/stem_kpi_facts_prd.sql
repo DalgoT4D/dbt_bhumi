@@ -300,31 +300,52 @@ scholarships as (
         s.trainer_name
     from {{ ref('stem_kpi_scholarships_prd') }} as s
     cross join today as t
+),
+
+all_facts as (
+    select * from class_facts
+    where entity_key is not null or fact_value is not null
+    union all
+    select * from students_reached
+    union all
+    select * from students_enrolled
+    union all
+    select * from learning
+    union all
+    select * from club_activities
+    union all
+    select * from clubs
+    union all
+    select * from teachers
+    union all
+    select * from champions
+    union all
+    select * from trainer_ratings
+    union all
+    select * from teacher_classes
+    union all
+    select * from adv_exposure
+    union all
+    select * from volunteers
+    union all
+    select * from scholarships
 )
 
-select * from class_facts
-where entity_key is not null or fact_value is not null
-union all
-select * from students_reached
-union all
-select * from students_enrolled
-union all
-select * from learning
-union all
-select * from club_activities
-union all
-select * from clubs
-union all
-select * from teachers
-union all
-select * from champions
-union all
-select * from trainer_ratings
-union all
-select * from teacher_classes
-union all
-select * from adv_exposure
-union all
-select * from volunteers
-union all
-select * from scholarships
+select
+    f.kpi_id,
+    f.metric_date,
+    cal.fy_label,
+    cal.fy_quarter,
+    cal.fy_quarter_label,
+    cal.month_start_date,
+    cal.month_label,
+    f.entity_key,
+    f.fact_value,
+    f.denominator,
+    f.donor,
+    f.district,
+    f.manager,
+    f.trainer_name
+from all_facts as f
+left join {{ ref('marcomms_calendar_int') }} as cal
+    on f.metric_date = cal.calendar_date

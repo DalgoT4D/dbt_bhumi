@@ -12,7 +12,7 @@ select
         as score_key,
     t.fy_start_year,
     {{ financial_year_label('t.fy_start_year', 'fy_short') }} as fy_label,
-    'Q' || t.fy_quarter_no::text as fy_quarter,
+    'Q' || t.fy_quarter_no::text as scoring_quarter,
     t.fy_start_year = max(t.fy_start_year) over () as is_latest_scores,
     1 as teacher_count,
     t.is_champion::integer as champion_count,
