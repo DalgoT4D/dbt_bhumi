@@ -1751,3 +1751,174 @@ models:
         description: Instagram reach (Published only; NULL beyond Meta's ~2-year window)
       - name: total_engagements
         description: Instagram likes + comments + saves + shares (Published only)
+  - name: stem_kpi_trainer_names_int
+    description: >-
+      Links each trainer name typed in a sheet to a Kindkart trainer, by exact letters, then
+      sound, then prefix. Used only when exactly one trainer matches.
+    columns:
+      - name: trainer_key
+        description: Comparison key of the typed name
+        data_tests:
+          - unique
+          - not_null
+      - name: trainer_id
+        description: Kindkart trainer ID; NULL when no single trainer matches
+      - name: match_type
+        description: Exact, Sound, Prefix, Ambiguous or No match
+  - name: stem_kpi_district_managers_int
+    description: >-
+      The manager leading most active trainers in each district. Used for sheet rows that name no
+      manager or known trainer.
+    columns:
+      - name: district
+        description: District
+        data_tests:
+          - unique
+          - not_null
+      - name: manager
+        description: Manager
+        data_tests:
+          - not_null
+      - name: trainers_led
+        description: Trainers that manager leads there
+  - name: stem_kpi_trainers_int
+    description: >-
+      STEM trainers, one row per person: Kindkart trainers plus trainers found only in the TCM
+      sheet, with their latest competency rating.
+    columns:
+      - name: trainer_id
+        description: Kindkart trainer ID; NULL when only in the TCM sheet
+      - name: trainer_name
+        description: Trainer name
+        data_tests:
+          - not_null
+      - name: trainer_status
+        description: Active, Inactive or Pending
+      - name: manager
+        description: Manager
+      - name: district
+        description: District
+      - name: found_in
+        description: Which source holds the trainer
+      - name: rating_fy_start_year
+        description: Year of the rating
+      - name: rating_baseline
+        description: Baseline rating
+      - name: rating_q2
+        description: Q2 rating
+      - name: rating_q3
+        description: Q3 rating
+      - name: rating_q4
+        description: Q4 rating
+      - name: consolidated_rating
+        description: Consolidated rating, 1-5
+      - name: competency_level
+        description: Whole-number level
+      - name: is_level_3_plus
+        description: True at 3.0 or higher
+      - name: improvement_since_baseline
+        description: Consolidated rating minus baseline
+  - name: stem_kpi_schools_int
+    description: >-
+      STEM schools from Kindkart - every school with STEM students or classes - with names for
+      donor and manager. The Kindkart test school is left out.
+    columns:
+      - name: school_id
+        description: Kindkart school ID
+        data_tests:
+          - unique
+          - not_null
+      - name: school_name
+        description: School name
+      - name: school_status
+        description: Active or Inactive
+      - name: donor_id
+        description: Kindkart donor ID
+        data_tests:
+          - relationships:
+              to: ref('stem_kpi_kindkart_names_stg')
+              field: kindkart_id
+              config:
+                severity: warn
+                where: "donor_id is not null"
+      - name: donor
+        description: Donor; 'Name missing in Kindkart' when the ID has no name yet
+      - name: city
+        description: City
+      - name: district
+        description: District
+      - name: state
+        description: State
+      - name: grades_covered
+        description: Grades covered
+      - name: manager
+        description: Manager of the trainer with most classes there, else the district's main manager
+      - name: trainer_count
+        description: Trainers with classes at the school
+      - name: trainer_names
+        description: Those trainers, most classes first
+      - name: students_enrolled
+        description: Active STEM students
+      - name: girls_enrolled
+        description: Girls enrolled
+      - name: boys_enrolled
+        description: Boys enrolled
+  - name: stem_kpi_sessions_int
+    description: >-
+      STEM classes from Kindkart, one row per session, with one clear outcome. Conducted means
+      marked completed or attendance taken, and not cancelled. is_counted marks the sessions the
+      KPIs use: dated, not a repeat of the same slot, on or after the Kindkart go-live date, and
+      not in the future.
+    columns:
+      - name: session_id
+        description: Kindkart session ID
+        data_tests:
+          - unique
+          - not_null
+      - name: session_date
+        description: Scheduled date
+      - name: kindkart_status
+        description: "Status in Kindkart: scheduled, completed or cancelled"
+      - name: session_outcome
+        description: Conducted, Cancelled, Not conducted / not updated, Upcoming or No date
+        data_tests:
+          - accepted_values:
+              values: ['Conducted', 'Cancelled', 'Not conducted / not updated', 'Upcoming', 'No date']
+      - name: is_conducted
+        description: True when the class was held
+      - name: is_status_not_updated
+        description: Held but still 'scheduled' in Kindkart
+      - name: is_duplicate_slot
+        description: A repeat entry of the same school, trainer, time and class
+      - name: is_counted
+        description: True when the KPIs use the session
+        data_tests:
+          - not_null
+      - name: grade
+        description: Planned grade
+      - name: topic_name
+        description: Topic
+      - name: school_id
+        description: Kindkart school ID
+      - name: school_name
+        description: School name
+      - name: donor
+        description: Donor
+      - name: city
+        description: City
+      - name: district
+        description: District
+      - name: state
+        description: State
+      - name: manager
+        description: Trainer's manager
+      - name: trainer_id
+        description: Kindkart trainer ID
+      - name: trainer_name
+        description: Trainer name
+      - name: students_marked
+        description: Students with attendance recorded
+      - name: students_present
+        description: Students present
+      - name: students_absent
+        description: Students absent

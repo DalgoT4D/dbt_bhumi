@@ -2859,3 +2859,784 @@ models:
         description: Salesforce campaign
       - name: has_question
         description: Enquirer typed a question
+  - name: stem_kpi_scorecard_prd
+    description: >-
+      STEM KPI scorecard for leadership. One row per KPI, per started month, FY quarter and
+      financial year, per slice, from FY 2026-27. ALWAYS filter slice_type to one value: Overall
+      is the whole programme, and Donor, District, Manager and Trainer repeat the same activity
+      cut another way. Counts of schools, students and trainers must not be added across months -
+      use the Quarter or Financial Year row. NULL is not zero; data_status says why a value is
+      missing. When the newest list belongs to an earlier year, its figure is in
+      latest_available_value.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - kpi_id
+            - slice_type
+            - slice_value
+            - period_type
+            - period_start
+    columns:
+      - name: kpi_id
+        description: Stable KPI code - use for filters and targets
+        data_tests:
+          - not_null
+      - name: kpi_name
+        description: KPI name, close to the KPI sheet's wording
+        data_tests:
+          - not_null
+      - name: kpi_group
+        description: Reach, Delivery, Teachers, Clubs, Learning, Trainers or Volunteering
+      - name: is_core_kpi
+        description: True for the 16 KPIs in the KPI sheet, False for supporting measures
+      - name: display_order
+        description: Order to show KPIs in
+      - name: unit
+        description: count, percent, hours or rating
+      - name: kpi_definition
+        description: What exactly is counted, in plain words
+      - name: slice_type
+        description: Overall, Donor, District, Manager or Trainer
+        data_tests:
+          - accepted_values:
+              values: ['Overall', 'Donor', 'District', 'Manager', 'Trainer']
+      - name: slice_value
+        description: The donor, district, manager or trainer; 'All' for Overall
+        data_tests:
+          - not_null
+      - name: period_type
+        description: Month, Quarter or Financial Year
+        data_tests:
+          - accepted_values:
+              values: ['Month', 'Quarter', 'Financial Year']
+      - name: period_type_order
+        description: 1 Month, 2 Quarter, 3 Financial Year
+      - name: period_label
+        description: Period name, e.g. Nov 2026, FY 2026-27 Q3, FY 2026-27
+      - name: period_start
+        description: First day of the period
+        data_tests:
+          - not_null
+      - name: period_end
+        description: Last day of the period
+      - name: fy_label
+        description: Financial year
+      - name: fy_start_year
+        description: Financial year start - sort key
+      - name: fy_quarter
+        description: Quarter; NULL on Financial Year rows
+      - name: actual_value
+        description: The KPI value; NULL when the source has nothing for the period
+      - name: numerator
+        description: Top of a ratio KPI
+      - name: denominator
+        description: Bottom of a ratio KPI, e.g. classes planned or students assessed
+      - name: previous_period_value
+        description: Value one period earlier
+      - name: previous_period_status
+        description: data_status one period earlier
+      - name: change_vs_previous
+        description: Change, given only between two Complete periods; percentage points for percent KPIs
+      - name: change_pct_vs_previous
+        description: Change in percent, for count and rating KPIs
+      - name: trend_vs_previous
+        description: Up, Down or Flat
+      - name: data_status
+        description: How far to trust the value
+        data_tests:
+          - accepted_values:
+              values: ['Complete', 'Period in progress', 'Partial data', 'Pilot data only', 'No data for period', 'Awaiting sheet data']
+      - name: latest_available_value
+        description: Newest figure of an undated list, even from an earlier year
+      - name: latest_available_denominator
+        description: Records behind latest_available_value for ratio KPIs
+      - name: latest_available_fy
+        description: Year of latest_available_value
+      - name: source_system
+        description: Kindkart or Google Sheet
+      - name: source_name
+        description: Source the KPI reads
+      - name: source_status
+        description: Status from stem_kpi_source_health_prd
+      - name: action_needed
+        description: What the team must do to complete the KPI
+      - name: coverage_start
+        description: First date the source covers
+      - name: coverage_end
+        description: Last date the source covers
+      - name: is_current_period
+        description: True for the period containing today
+      - name: is_last_completed_period
+        description: True for the latest finished period - a good default for KPI cards
+      - name: as_of_date
+        description: Date the table was built, IST
+  - name: stem_kpi_rag_matrix_prd
+    description: >-
+      SWITCHED OFF (enabled=false) until the STEM team agrees the RAG rules. RAG matrix for a
+      heatmap: one row per donor, district, manager or trainer, per graded KPI and period. Uses
+      the STEM RAG parameter sheet. Where this year has no figure, the newest earlier one is
+      graded and graded_from names its year.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - slice_type
+            - slice_value
+            - kpi_id
+            - period_type
+            - period_start
+    columns:
+      - name: slice_type
+        description: Overall, Donor, District, Manager or Trainer
+      - name: slice_value
+        description: The donor, district, manager or trainer
+      - name: period_type
+        description: Month, Quarter or Financial Year
+      - name: period_type_order
+        description: Sort key for period_type
+      - name: period_label
+        description: Period name
+      - name: period_start
+        description: First day of the period
+      - name: fy_label
+        description: Financial year
+      - name: fy_quarter
+        description: Quarter
+      - name: kpi_id
+        description: KPI code
+      - name: kpi_name
+        description: KPI name
+      - name: unit
+        description: percent or rating
+      - name: graded_value
+        description: Value that was graded
+      - name: graded_base
+        description: Classes, teachers or trainers behind the grade
+      - name: graded_from
+        description: Period or year the graded value belongs to
+      - name: is_earlier_year_value
+        description: True when an earlier year's figure was graded
+      - name: rag_status
+        description: Grade
+        data_tests:
+          - accepted_values:
+              values: ['Black', 'Red', 'Amber', 'Green', 'Gold', 'Too few to grade']
+      - name: rag_order
+        description: 1 Black to 5 Gold - sort and colour key
+      - name: data_status
+        description: data_status from the scorecard
+      - name: is_current_period
+        description: True for the period containing today
+      - name: is_last_completed_period
+        description: True for the latest finished period
+  - name: stem_kpi_facts_prd
+    description: >-
+      Every STEM KPI as one long list of facts; the scorecard is calculated from it alone. To move
+      a KPI from a Google Sheet to Kindkart, change only its block here. For custom charts, filter
+      kpi_id to one KPI.
+    columns:
+      - name: kpi_id
+        description: KPI code
+        data_tests:
+          - not_null
+      - name: metric_date
+        description: Date the fact counts on
+        data_tests:
+          - not_null
+      - name: entity_key
+        description: School, student, trainer, city or club to count once
+      - name: fact_value
+        description: Amount to add up, or the top of a ratio
+      - name: denominator
+        description: Bottom of a ratio
+      - name: donor
+        description: Donor, one spelling across Kindkart and the sheets; 'Not recorded' when blank
+      - name: district
+        description: District, one spelling across Kindkart and the sheets
+      - name: manager
+        description: STEM manager; taken from the trainer, else the district's main manager
+      - name: trainer_name
+        description: Trainer, in Kindkart's spelling where the name could be matched
+  - name: stem_kpi_source_health_prd
+    description: >-
+      Is each source ready for this year's dashboard? One row per source, with what the team must
+      do. The scorecard uses it to tell 'no activity' apart from 'sheet not updated yet'.
+    columns:
+      - name: source_key
+        description: Source code
+        data_tests:
+          - unique
+          - not_null
+      - name: display_order
+        description: Display order
+      - name: source_system
+        description: Kindkart or Google Sheet
+      - name: source_name
+        description: Sheet or Kindkart screen
+      - name: source_status
+        description: Up to date, Standing list, Not updated recently, Pilot data only, Only earlier-year data or Empty
+        data_tests:
+          - accepted_values:
+              values: ['Up to date', 'Standing list', 'Not updated recently', 'Pilot data only', 'Only earlier-year data', 'Empty']
+      - name: is_ready
+        description: True when the source can be relied on for this year
+        data_tests:
+          - accepted_values:
+              values: [true]
+              quote: false
+              config:
+                severity: warn
+      - name: action_needed
+        description: What to do next
+      - name: current_fy_label
+        description: Current financial year
+      - name: total_rows
+        description: Records in the source
+      - name: current_fy_rows
+        description: Records for the current financial year
+      - name: earlier_fy_rows
+        description: Records for earlier years
+      - name: undated_rows
+        description: Records with no readable date
+      - name: first_current_record
+        description: First record of the current year
+      - name: latest_record
+        description: Latest record
+      - name: last_synced_at_ist
+        description: Last Airbyte sync, IST
+      - name: as_of_date
+        description: Date the table was built, IST
+  - name: stem_kpi_sessions_prd
+    description: >-
+      STEM classes, one row per Kindkart session. Filter is_counted = true for KPI figures. Rate =
+      sum(conducted_count) / sum(planned_count); attendance = sum(students_present) /
+      sum(students_marked).
+    columns:
+      - name: session_id
+        description: Kindkart session ID
+        data_tests:
+          - unique
+          - not_null
+      - name: session_date
+        description: Scheduled date
+      - name: fy_label
+        description: Financial year of the date, e.g. FY 2026-27
+      - name: fy_start_year
+        description: Financial year start, e.g. 2026 - sort key
+      - name: fy_quarter
+        description: Q1 Apr-Jun, Q2 Jul-Sep, Q3 Oct-Dec, Q4 Jan-Mar
+      - name: fy_quarter_label
+        description: Quarter with its year, e.g. FY 2026-27 Q3
+      - name: month_start_date
+        description: First day of the month - use as the date axis
+      - name: month_label
+        description: Month name, e.g. Nov 2026
+      - name: fy_month_no
+        description: 1 April to 12 March - sort key for month names
+      - name: is_current_fy
+        description: True for the financial year of today's date
+      - name: session_outcome
+        description: Conducted, Cancelled, Not conducted / not updated, Upcoming or No date
+      - name: kindkart_status
+        description: Status in Kindkart
+      - name: is_counted
+        description: True when the KPIs use the session
+      - name: planned_count
+        description: Always 1 - sum for classes planned
+      - name: conducted_count
+        description: 1 when held - sum for classes conducted
+      - name: is_status_not_updated
+        description: Held but still 'scheduled' in Kindkart
+      - name: is_duplicate_slot
+        description: Repeat entry of the same slot
+      - name: grade
+        description: Grade
+      - name: topic_name
+        description: Topic
+      - name: school_id
+        description: Kindkart school ID
+      - name: school_name
+        description: School name
+      - name: donor
+        description: Donor
+      - name: city
+        description: City
+      - name: district
+        description: District
+      - name: state
+        description: State
+      - name: manager
+        description: Manager
+      - name: trainer_id
+        description: Kindkart trainer ID
+      - name: trainer_name
+        description: Trainer
+      - name: students_marked
+        description: Students with attendance recorded
+      - name: students_present
+        description: Students present
+      - name: attendance_pct
+        description: Attendance for the class, percent
+  - name: stem_kpi_schools_prd
+    description: >-
+      STEM school directory, one row per Kindkart school, with its classes and attendance for the
+      current financial year.
+    columns:
+      - name: school_id
+        description: Kindkart school ID
+        data_tests:
+          - unique
+          - not_null
+      - name: school_name
+        description: School name
+      - name: school_status
+        description: Active or Inactive
+      - name: donor
+        description: Donor
+      - name: city
+        description: City
+      - name: district
+        description: District
+      - name: state
+        description: State
+      - name: manager
+        description: Manager
+      - name: trainer_names
+        description: Trainers, most classes first
+      - name: trainer_count
+        description: Number of trainers
+      - name: grades_covered
+        description: Grades covered
+      - name: students_enrolled
+        description: Active STEM students
+      - name: girls_enrolled
+        description: Girls enrolled
+      - name: boys_enrolled
+        description: Boys enrolled
+      - name: fy_label
+        description: Financial year of the class figures
+      - name: classes_planned
+        description: Classes planned
+      - name: classes_conducted
+        description: Classes held
+      - name: classes_conducted_pct
+        description: Held as a percent of planned
+      - name: classes_to_close
+        description: Held but still 'scheduled' in Kindkart
+      - name: attendance_pct
+        description: Student attendance, percent
+      - name: last_class_date
+        description: Last class held
+  - name: stem_kpi_trainers_prd
+    description: >-
+      STEM trainers, one row per person, with the latest competency rating and this year's
+      classes. Show rating_fy_label beside the rating.
+    columns:
+      - name: trainer_key
+        description: Row key
+        data_tests:
+          - unique
+          - not_null
+      - name: trainer_id
+        description: Kindkart trainer ID
+      - name: trainer_name
+        description: Trainer
+      - name: trainer_status
+        description: Active, Inactive or Pending
+      - name: manager
+        description: Manager
+      - name: district
+        description: District
+      - name: donors
+        description: Donors of the schools taught
+      - name: found_in
+        description: Kindkart, TCM sheet or both
+      - name: rating_fy_label
+        description: Year the rating belongs to
+      - name: rating_baseline
+        description: Baseline rating
+      - name: rating_q2
+        description: Q2 rating
+      - name: rating_q3
+        description: Q3 rating
+      - name: rating_q4
+        description: Q4 rating
+      - name: consolidated_rating
+        description: Consolidated rating, 1-5
+      - name: competency_level
+        description: Whole-number level
+      - name: competency_level_label
+        description: Level 2, Level 3 ... or Not rated
+      - name: is_level_3_plus
+        description: True at 3.0 or higher
+      - name: improvement_since_baseline
+        description: Rating gained since baseline
+      - name: schools_covered
+        description: Schools taught this year
+      - name: classes_planned
+        description: Classes planned
+      - name: classes_conducted
+        description: Classes held
+      - name: classes_conducted_pct
+        description: Held as a percent of planned
+      - name: classes_to_close
+        description: Held but still 'scheduled' in Kindkart
+      - name: attendance_pct
+        description: Student attendance, percent
+      - name: last_class_date
+        description: Last class held
+  - name: stem_kpi_student_learning_prd
+    description: >-
+      Student learning levels from Kindkart STEM assessments, one row per school, grade, subject
+      and round, plus an Overall row. Weight averages by students_assessed. At build only 17
+      students had 2026-27 scores.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - school_id
+            - fy_start_year
+            - assessment_period
+            - grade
+            - subject_name
+    columns:
+      - name: fy_start_year
+        description: Academic year start
+      - name: fy_label
+        description: Academic year assessed
+      - name: assessment_period
+        description: Baseline, Midline or Endline
+      - name: assessment_period_order
+        description: Sort key for assessment_period
+      - name: grade
+        description: Grade
+      - name: subject_name
+        description: Subject, or Overall
+      - name: school_id
+        description: Kindkart school ID
+      - name: school_name
+        description: School name
+      - name: donor
+        description: Donor
+      - name: city
+        description: City
+      - name: district
+        description: District
+      - name: manager
+        description: Manager
+      - name: students_assessed
+        description: Students with a score
+      - name: avg_score_pct
+        description: Average score, percent
+      - name: min_score_pct
+        description: Lowest score, percent
+      - name: max_score_pct
+        description: Highest score, percent
+      - name: students_below_grade_level
+        description: Emergent or Below Grade Level
+      - name: students_intermediate
+        description: Intermediate Level
+      - name: students_at_or_above_grade_level
+        description: At or Above Grade Level, or Advanced
+  - name: stem_kpi_club_activities_prd
+    description: >-
+      STEM club activities, one row per activity. Filter is_completed = true for what was
+      delivered.
+    columns:
+      - name: activity_key
+        description: Row key
+        data_tests:
+          - unique
+          - not_null
+      - name: activity_date
+        description: Date the activity counts on
+      - name: fy_label
+        description: Financial year of the date, e.g. FY 2026-27
+      - name: fy_start_year
+        description: Financial year start, e.g. 2026 - sort key
+      - name: fy_quarter
+        description: Q1 Apr-Jun, Q2 Jul-Sep, Q3 Oct-Dec, Q4 Jan-Mar
+      - name: fy_quarter_label
+        description: Quarter with its year, e.g. FY 2026-27 Q3
+      - name: month_start_date
+        description: First day of the month - use as the date axis
+      - name: month_label
+        description: Month name, e.g. Nov 2026
+      - name: fy_month_no
+        description: 1 April to 12 March - sort key for month names
+      - name: is_current_fy
+        description: True for the financial year of today's date
+      - name: planned_date
+        description: Planned date
+      - name: actual_date
+        description: Actual date
+      - name: activity_status
+        description: Completed, In progress, Planned or Not recorded
+      - name: is_completed
+        description: True when completed
+      - name: activity_count
+        description: Always 1 - sum for activities
+      - name: activity_type
+        description: Kind of activity
+      - name: stem_goal
+        description: STEM goal supported
+      - name: school_name
+        description: School name as typed
+      - name: school_key
+        description: Count distinct for clubs; spelling variants share a key
+      - name: donor
+        description: Donor, one spelling across Kindkart and the sheets; 'Not recorded' when blank
+      - name: district
+        description: District, one spelling across Kindkart and the sheets
+      - name: manager
+        description: STEM manager; taken from the trainer, else the district's main manager
+      - name: trainer_name
+        description: Trainer, in Kindkart's spelling where the name could be matched
+      - name: students_engaged
+        description: Students engaged
+      - name: teachers_engaged
+        description: Teachers engaged
+  - name: stem_kpi_teacher_classes_prd
+    description: >-
+      Classes school teachers ran using the STEM lab, one row per class, for the reported years
+      only. Empty until the sheet holds 2026-27 classes.
+    columns:
+      - name: class_date
+        description: Class date
+      - name: fy_label
+        description: Financial year of the date, e.g. FY 2026-27
+      - name: fy_start_year
+        description: Financial year start, e.g. 2026 - sort key
+      - name: fy_quarter
+        description: Q1 Apr-Jun, Q2 Jul-Sep, Q3 Oct-Dec, Q4 Jan-Mar
+      - name: fy_quarter_label
+        description: Quarter with its year, e.g. FY 2026-27 Q3
+      - name: month_start_date
+        description: First day of the month - use as the date axis
+      - name: month_label
+        description: Month name, e.g. Nov 2026
+      - name: fy_month_no
+        description: 1 April to 12 March - sort key for month names
+      - name: is_current_fy
+        description: True for the financial year of today's date
+      - name: class_count
+        description: Always 1 - sum for classes
+      - name: school_name
+        description: School name
+      - name: school_key
+        description: Comparison key for the school
+      - name: donor
+        description: Donor, one spelling across Kindkart and the sheets; 'Not recorded' when blank
+      - name: district
+        description: District, one spelling across Kindkart and the sheets
+      - name: manager
+        description: STEM manager; taken from the trainer, else the district's main manager
+      - name: trainer_name
+        description: Trainer, in Kindkart's spelling where the name could be matched
+      - name: teacher_key
+        description: Count distinct for teachers, without naming them
+      - name: grade
+        description: Grade
+      - name: section
+        description: Section
+      - name: subject
+        description: Subject
+      - name: topic_covered
+        description: Topic
+      - name: tool_kit_used
+        description: Tool kit
+  - name: stem_kpi_teacher_champions_prd
+    description: >-
+      Teacher champion scores, one row per teacher, without names. Shows every year in the sheets;
+      keep fy_label beside the figures.
+    columns:
+      - name: score_key
+        description: Row key
+        data_tests:
+          - unique
+          - not_null
+      - name: fy_start_year
+        description: Financial year of the scores
+      - name: fy_label
+        description: Financial year of the scores
+      - name: fy_quarter
+        description: Quarter, when the sheet records it
+      - name: is_latest_scores
+        description: True for the newest year of scores
+      - name: teacher_count
+        description: Always 1 - sum for teachers scored
+      - name: champion_count
+        description: 1 at Level 3 or above - sum for champions
+      - name: champion_level
+        description: 1 to 5
+      - name: champion_level_label
+        description: Level 1 ... Level 5
+      - name: champion_category
+        description: Category name
+      - name: school_name
+        description: School name
+      - name: donor
+        description: Donor, one spelling across Kindkart and the sheets; 'Not recorded' when blank
+      - name: district
+        description: District, one spelling across Kindkart and the sheets
+      - name: manager
+        description: STEM manager; taken from the trainer, else the district's main manager
+      - name: subject_handled
+        description: Subject as typed
+      - name: total_score
+        description: Sum of the seven scores
+      - name: score_facilitation
+        description: Facilitation, 1-5
+      - name: score_student_engagement
+        description: Student engagement, 1-5
+      - name: score_lab_ownership
+        description: Lab ownership, 1-5
+      - name: score_innovation
+        description: Innovation, 1-5
+      - name: score_training_participation
+        description: Training participation, 1-5
+      - name: score_leadership
+        description: Leadership, 1-5
+      - name: score_documentation
+        description: Documentation, 1-5
+  - name: stem_kpi_teachers_prd
+    description: >-
+      Teachers per STEM school, one row per sheet row. The sheet has no donor or trainer column.
+    columns:
+      - name: fy_start_year
+        description: Financial year of the list
+      - name: fy_label
+        description: Financial year of the list
+      - name: row_no
+        description: Row number in the sheet
+      - name: school_name
+        description: School name
+      - name: is_school_name_repeated
+        description: True when the school name is on more than one row
+      - name: district
+        description: District
+      - name: state
+        description: State
+      - name: manager
+        description: District's main manager
+      - name: teachers_including_hm
+        description: Teachers including the head
+      - name: targeted_teachers
+        description: Targeted teachers
+      - name: teachers_assessed_q2
+        description: Assessed by Q2
+      - name: teachers_assessed_q3
+        description: Assessed by Q3
+      - name: teachers_assessed_q4
+        description: Assessed by Q4
+  - name: stem_kpi_adv_exposure_prd
+    description: >-
+      Advanced STEM exposure events, one row per event, for the reported years only. Empty until
+      the sheet holds 2026-27 events.
+    columns:
+      - name: event_date
+        description: Event date
+      - name: fy_label
+        description: Financial year of the date, e.g. FY 2026-27
+      - name: fy_start_year
+        description: Financial year start, e.g. 2026 - sort key
+      - name: fy_quarter
+        description: Q1 Apr-Jun, Q2 Jul-Sep, Q3 Oct-Dec, Q4 Jan-Mar
+      - name: fy_quarter_label
+        description: Quarter with its year, e.g. FY 2026-27 Q3
+      - name: month_start_date
+        description: First day of the month - use as the date axis
+      - name: month_label
+        description: Month name, e.g. Nov 2026
+      - name: fy_month_no
+        description: 1 April to 12 March - sort key for month names
+      - name: is_current_fy
+        description: True for the financial year of today's date
+      - name: event_count
+        description: Always 1 - sum for events
+      - name: school_name
+        description: School name
+      - name: donor
+        description: Donor, one spelling across Kindkart and the sheets; 'Not recorded' when blank
+      - name: district
+        description: District, one spelling across Kindkart and the sheets
+      - name: manager
+        description: STEM manager; taken from the trainer, else the district's main manager
+      - name: topic_covered
+        description: Topic
+      - name: institution_name
+        description: College that ran the event
+      - name: children_attended
+        description: Children attending; not unique across events
+      - name: volunteers
+        description: Volunteers attending
+  - name: stem_kpi_volunteers_prd
+    description: >-
+      Intern and volunteer engagements, one row per engagement, for the reported years only. The
+      sheet has no donor column. Empty until it holds 2026-27 engagements.
+    columns:
+      - name: engagement_month
+        description: Month recorded
+      - name: fy_label
+        description: Financial year of the date, e.g. FY 2026-27
+      - name: fy_start_year
+        description: Financial year start, e.g. 2026 - sort key
+      - name: fy_quarter
+        description: Q1 Apr-Jun, Q2 Jul-Sep, Q3 Oct-Dec, Q4 Jan-Mar
+      - name: fy_quarter_label
+        description: Quarter with its year, e.g. FY 2026-27 Q3
+      - name: month_start_date
+        description: First day of the month - use as the date axis
+      - name: month_label
+        description: Month name, e.g. Nov 2026
+      - name: fy_month_no
+        description: 1 April to 12 March - sort key for month names
+      - name: is_current_fy
+        description: True for the financial year of today's date
+      - name: start_date
+        description: Start date
+      - name: end_date
+        description: End date
+      - name: volunteer_category
+        description: Intern or Volunteer
+      - name: institution_name
+        description: College
+      - name: activity_description
+        description: Activities
+      - name: district
+        description: District, one spelling across Kindkart and the sheets
+      - name: manager
+        description: STEM manager; taken from the trainer, else the district's main manager
+      - name: volunteers_engaged
+        description: People engaged - sum
+      - name: total_hours
+        description: Hours - sum
+  - name: stem_kpi_scholarships_prd
+    description: >-
+      Scholarship students, one row per student, without names. Empty until the team fills the
+      sheet.
+    columns:
+      - name: fy_start_year
+        description: Financial year
+      - name: fy_label
+        description: Financial year
+      - name: student_key
+        description: Code that tells students apart without naming them
+      - name: student_count
+        description: Always 1 - sum for students
+      - name: school_name
+        description: School name
+      - name: donor
+        description: Donor, one spelling across Kindkart and the sheets; 'Not recorded' when blank
+      - name: district
+        description: District, one spelling across Kindkart and the sheets
+      - name: manager
+        description: STEM manager; taken from the trainer, else the district's main manager
+      - name: trainer_name
+        description: Trainer, in Kindkart's spelling where the name could be matched
+      - name: current_grade
+        description: Current grade
+      - name: academic_marks
+        description: Academic marks
+      - name: awarded_for
+        description: Grade or college the scholarship is for
+      - name: scholarship_amount
+        description: Amount in rupees

@@ -2862,3 +2862,358 @@ models:
         description: True for test entries (utm source or medium 'test')
       - name: extracted_at
         description: When Airbyte extracted the row
+  - name: stem_kpi_kindkart_names_stg
+    description: >-
+      Names for the donor and manager IDs in Kindkart, which syncs IDs only. Worked out on
+      2027-01-01 by matching schools and trainers to the STEM sheets. Add a row when a new ID
+      appears; two donor IDs (6 schools) could not be identified.
+    columns:
+      - name: entity_type
+        description: donor or manager
+        data_tests:
+          - accepted_values:
+              values: ['donor', 'manager']
+      - name: kindkart_id
+        description: ID used in Kindkart
+        data_tests:
+          - unique
+          - not_null
+      - name: display_name
+        description: Name shown on the dashboard
+        data_tests:
+          - not_null
+  - name: stem_kpi_teachers_count_stg
+    description: >-
+      Teachers per STEM school from the teacher count sheet, one row per sheet row. A standing
+      list with no dates.
+    columns:
+      - name: fy_start_year
+        description: Financial year the sheet is registered under
+      - name: row_no
+        description: Row number in the sheet
+      - name: state
+        description: State
+      - name: district
+        description: District, one spelling
+      - name: school_name
+        description: School name as typed
+        data_tests:
+          - not_null
+      - name: school_key
+        description: Comparison key for the school name; never for display
+      - name: teachers_including_hm
+        description: Teachers in the school including the head
+      - name: targeted_teachers
+        description: Teachers the programme aims to train
+      - name: teachers_assessed_q2
+        description: Teachers assessed by Q2
+      - name: teachers_assessed_q3
+        description: Teachers assessed by Q3
+      - name: teachers_assessed_q4
+        description: Teachers assessed by Q4
+      - name: is_school_name_repeated
+        description: True when the same school name is on more than one row
+      - name: extracted_at
+        description: When Airbyte extracted the row
+  - name: stem_kpi_teacher_champions_stg
+    description: >-
+      Teacher champion rubric scores, one row per teacher scored. Year and quarter come from a
+      Scoring Period column when the sheet has one, otherwise from the sheet registry in
+      macros/stem_kpi_helpers.sql. Contact numbers are not carried.
+    columns:
+      - name: fy_start_year
+        description: Financial year the scores belong to
+        data_tests:
+          - not_null
+      - name: fy_quarter_no
+        description: FY quarter of scoring, when the sheet records it
+      - name: row_no
+        description: Row number in the sheet
+      - name: donor
+        description: Donor
+      - name: district
+        description: District
+      - name: school_name
+        description: School name as typed
+      - name: school_key
+        description: Comparison key for the school name
+      - name: teacher_name
+        description: Teacher name - kept in staging only
+      - name: subject_handled
+        description: Subject as typed
+      - name: champion_level
+        description: 1 to 5
+        data_tests:
+          - dbt_utils.accepted_range:
+              min_value: 1
+              max_value: 5
+      - name: champion_category
+        description: Not Yet Ready, Need Support, Emerging, Strong Potential or Outstanding Champion
+      - name: is_champion
+        description: True at Level 3 or above
+      - name: total_score
+        description: Sum of the seven rubric scores
+      - name: score_facilitation
+        description: Facilitation and lesson integration, 1-5
+      - name: score_student_engagement
+        description: Student engagement and mentorship, 1-5
+      - name: score_lab_ownership
+        description: Resource and lab ownership, 1-5
+      - name: score_innovation
+        description: Innovation and contextualisation, 1-5
+      - name: score_training_participation
+        description: Training participation and knowledge sharing, 1-5
+      - name: score_leadership
+        description: Leadership and initiative, 1-5
+      - name: score_documentation
+        description: Documentation and sustainability mindset, 1-5
+      - name: extracted_at
+        description: When Airbyte extracted the row
+  - name: stem_kpi_tcm_stg
+    description: >-
+      Trainer competency (TCM) ratings, one row per trainer. The year is read from the header of
+      the consolidated rating column, so renaming it for the new year moves the ratings
+      automatically.
+    columns:
+      - name: fy_start_year
+        description: Financial year the ratings belong to
+        data_tests:
+          - not_null
+      - name: trainer_name
+        description: Trainer name as typed
+        data_tests:
+          - not_null
+      - name: trainer_key
+        description: Comparison key for the trainer name
+      - name: donor
+        description: Donor
+      - name: manager
+        description: Manager named in the sheet
+      - name: trainer_location
+        description: Location as typed
+      - name: district
+        description: District of the location
+      - name: trainer_status
+        description: Active or Inactive
+      - name: rating_baseline
+        description: Baseline rating
+      - name: rating_q2
+        description: Q2 rating
+      - name: rating_q3
+        description: Q3 rating
+      - name: rating_q4
+        description: Q4 rating
+      - name: consolidated_rating
+        description: Year's consolidated rating, 1-5
+      - name: competency_level
+        description: Whole-number part of the consolidated rating
+      - name: is_level_3_plus
+        description: True when the consolidated rating is 3.0 or higher
+      - name: improvement_since_baseline
+        description: Consolidated rating minus baseline
+      - name: extracted_at
+        description: When Airbyte extracted the row
+  - name: stem_kpi_adv_exposure_stg
+    description: >-
+      Advanced STEM exposure events, one row per event. The sheet holds head counts, not student
+      names, so unique children cannot be counted.
+    columns:
+      - name: sheet_fy_start_year
+        description: Financial year the sheet is registered under
+      - name: event_date
+        description: Event date
+      - name: donor
+        description: Donor
+      - name: district
+        description: District
+      - name: school_name
+        description: School name as typed
+      - name: topic_covered
+        description: Topic
+      - name: institution_name
+        description: College that ran the event
+      - name: children_attended
+        description: Children attending
+      - name: volunteers
+        description: Volunteers attending
+      - name: extracted_at
+        description: When Airbyte extracted the row
+  - name: stem_kpi_volunteers_stg
+    description: >-
+      Intern and volunteer engagements, one row per engagement (one intern or a whole college
+      team). Names, e-mail addresses and phone numbers are not carried.
+    columns:
+      - name: sheet_fy_start_year
+        description: Financial year the sheet is registered under
+      - name: engagement_month
+        description: Month the team recorded the engagement under
+      - name: start_date
+        description: Start date
+      - name: end_date
+        description: End date
+      - name: volunteer_category
+        description: Intern or Volunteer
+      - name: institution_name
+        description: College or institution
+      - name: education_background
+        description: Course or background as typed
+      - name: activity_description
+        description: Activities as typed
+      - name: district
+        description: District
+      - name: manager
+        description: Manager; the first one where two are named
+      - name: volunteers_engaged
+        description: People engaged
+      - name: total_hours
+        description: Hours for the whole row
+      - name: extracted_at
+        description: When Airbyte extracted the row
+  - name: stem_kpi_clubs_stg
+    description: >-
+      STEM clubs set up in schools, one row per club. A standing list.
+    columns:
+      - name: sheet_fy_start_year
+        description: Financial year the sheet is registered under
+      - name: donor
+        description: Donor
+      - name: district
+        description: District
+      - name: school_name
+        description: School name as typed
+        data_tests:
+          - not_null
+      - name: school_key
+        description: Comparison key for the school name
+      - name: trainer_name_raw
+        description: Trainer name as typed
+      - name: trainer_key
+        description: Comparison key for the trainer name
+      - name: manager
+        description: Manager
+      - name: club_start_date
+        description: Club start date; a few are typed with the wrong year
+      - name: school_orientation_date
+        description: Orientation date at the school
+      - name: extracted_at
+        description: When Airbyte extracted the row
+  - name: stem_kpi_club_activities_stg
+    description: >-
+      STEM club activities, one row per activity. Dates that Google Sheets stored month-first are
+      corrected using the sheet's MONTH column.
+    columns:
+      - name: sheet_fy_start_year
+        description: Financial year the sheet is registered under
+      - name: row_no
+        description: Row number in the sheet
+        data_tests:
+          - not_null
+      - name: activity_date
+        description: Actual date, else planned date, else the 1st of the recorded month
+        data_tests:
+          - not_null
+      - name: planned_date
+        description: Planned date
+      - name: actual_date
+        description: Actual date
+      - name: labelled_month
+        description: MONTH column as a date
+      - name: activity_status
+        description: Completed, In progress, Planned or Not recorded
+        data_tests:
+          - accepted_values:
+              values: ['Completed', 'In progress', 'Planned', 'Not recorded']
+      - name: is_completed
+        description: True when completed
+      - name: activity_type
+        description: Kind of activity
+      - name: stem_goal
+        description: STEM goal the activity supports
+      - name: donor
+        description: Donor; a blank is filled from the school's other rows
+      - name: district
+        description: District; a blank is filled from the school's other rows
+      - name: school_name
+        description: School name as typed
+        data_tests:
+          - not_null
+      - name: school_key
+        description: Comparison key for the school name
+      - name: trainer_name_raw
+        description: Trainer name as typed
+      - name: trainer_key
+        description: Comparison key for the trainer name
+      - name: students_engaged
+        description: Students engaged
+      - name: teachers_engaged
+        description: Teachers engaged
+      - name: extracted_at
+        description: When Airbyte extracted the row
+  - name: stem_kpi_teacher_led_classes_stg
+    description: >-
+      Classes school teachers ran using the STEM lab, one row per class. Future dates are typing
+      mistakes and left NULL.
+    columns:
+      - name: sheet_fy_start_year
+        description: Financial year the sheet is registered under
+      - name: class_date
+        description: Class date
+      - name: donor
+        description: Donor
+      - name: district
+        description: District
+      - name: school_name
+        description: School name as typed
+        data_tests:
+          - not_null
+      - name: school_key
+        description: Comparison key for the school name
+      - name: teacher_name
+        description: Teacher name - kept in staging only
+      - name: trainer_name_raw
+        description: Trainer name as typed
+      - name: trainer_key
+        description: Comparison key for the trainer name
+      - name: grade
+        description: Grade as typed
+      - name: section
+        description: Section
+      - name: subject
+        description: Subject, one spelling
+      - name: topic_covered
+        description: Topic as typed
+      - name: tool_kit_used
+        description: Tool kit as typed
+      - name: extracted_at
+        description: When Airbyte extracted the row
+  - name: stem_kpi_scholarships_stg
+    description: >-
+      Scholarship students, one row per student. Names, parents' names, addresses and phone
+      numbers are not carried. Empty until the team fills the sheet.
+    columns:
+      - name: fy_start_year
+        description: Financial year the sheet is registered under
+      - name: student_key
+        description: Code that tells students apart without naming them
+        data_tests:
+          - not_null
+      - name: donor
+        description: Donor
+      - name: district
+        description: District
+      - name: school_name
+        description: School name as typed
+      - name: trainer_name_raw
+        description: Trainer name as typed
+      - name: trainer_key
+        description: Comparison key for the trainer name
+      - name: current_grade
+        description: Current grade
+      - name: academic_marks
+        description: Academic marks
+      - name: awarded_for
+        description: Grade or college the scholarship is for
+      - name: scholarship_amount
+        description: Amount in rupees
+      - name: extracted_at
+        description: When Airbyte extracted the row
