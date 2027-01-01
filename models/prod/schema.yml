@@ -3090,13 +3090,11 @@ models:
           - accepted_values:
               values: ['Up to date', 'Standing list', 'Not updated recently', 'Pilot data only', 'Only earlier-year data', 'Empty']
       - name: is_ready
-        description: True when the source can be relied on for this year
+        description: >-
+          True when the source can be relied on for this year. Not tested in the pipeline: a sheet the
+          team has not filled yet is not a code fault, and the KPI Scorecard tab already shows it.
         data_tests:
-          - accepted_values:
-              values: [true]
-              quote: false
-              config:
-                severity: warn
+          - not_null
       - name: action_needed
         description: What to do next
       - name: current_fy_label
